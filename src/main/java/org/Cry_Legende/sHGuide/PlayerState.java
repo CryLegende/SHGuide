@@ -30,6 +30,8 @@ public final class PlayerState {
     public String lastComplete;
     public int streak;
     public int best;
+    /** Meilleure série juste avant le dernier jour complet : sert à dire, au cadeau, que ce jour a battu le record. */
+    public int recordBefore;
     /** Semaines dont le joker est utilisé (2026-W48). */
     public Set<String> jokerWeeks = new HashSet<>();
     /** Cadeaux à récupérer dans le menu : « jour:<id> », « palier:7 », « accueil:rester » ou « accueil:demain ». */

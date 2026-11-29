@@ -39,6 +39,32 @@ record Serie(int streak, int position, boolean doneToday, int start, int end) {
         return new Serie(streak, position, done, start, Math.max(end, start + 1));
     }
 
+    /** Prochain palier de la série : son jour dans le cycle (celui de sa récompense) et les jours qu'il reste. */
+    record Prochain(int jour, int reste) {
+    }
+
+    /**
+     * Prochain palier après les jours faits dans le cycle : le premier palier plus loin que « position », ou le premier du
+     * cycle suivant quand le dernier est passé. Null si le cycle n'a aucun palier.
+     */
+    static Prochain prochain(int position, int cycle, Collection<Integer> steps) {
+        int first = Integer.MAX_VALUE;
+        int next = Integer.MAX_VALUE;
+        for (int step : steps) {
+            if (step < 1 || step > cycle) {
+                continue;
+            }
+            first = Math.min(first, step);
+            if (step > position) {
+                next = Math.min(next, step);
+            }
+        }
+        if (first == Integer.MAX_VALUE) {
+            return null;
+        }
+        return next != Integer.MAX_VALUE ? new Prochain(next, next - position) : new Prochain(first, cycle - position + first);
+    }
+
     /** Jours qui restent avant le palier « end ». */
     int left() {
         return Math.max(0, end - position);

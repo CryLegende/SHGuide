@@ -44,6 +44,7 @@ public final class SHGuide extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        declarerPermissions();
         saveDefaultConfig();
         for (String name : List.of("messages.yml", "menus.yml", "nouveautes.yml")) {
             if (!new File(getDataFolder(), name).exists()) {
@@ -400,6 +401,24 @@ public final class SHGuide extends JavaPlugin {
         Settings.Son son = settings().sounds().get(key);
         if (son != null && !son.silent()) {
             p.playSound(p.getLocation(), son.name(), son.volume(), son.pitch());
+        }
+    }
+
+    /**
+     * Les permissions de plugin.yml que le serveur ne connaît pas encore. Un chargement à chaud (PlugMan) ne les déclare
+     * pas, et une permission inconnue est refusée à tout joueur qui n'est pas op.
+     */
+    private void declarerPermissions() {
+        var pm = getServer().getPluginManager();
+        int n = 0;
+        for (org.bukkit.permissions.Permission p : getPluginMeta().getPermissions()) {
+            if (pm.getPermission(p.getName()) == null) {
+                pm.addPermission(p);
+                n++;
+            }
+        }
+        if (n > 0) {
+            getLogger().info(n + " permission(s) déclarée(s) au serveur, absentes après un chargement à chaud.");
         }
     }
 }

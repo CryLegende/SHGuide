@@ -96,4 +96,33 @@ class SerieTest {
         assertEquals(Serie.Palier.SUIVANT, s.step(14, Set.of()));
         assertEquals(Serie.Palier.LOIN, s.step(21, Set.of()));
     }
+
+    @Test
+    void nextStepIsTheNextOneInTheCycle() {
+        assertEquals(new Serie.Prochain(14, 5), Serie.prochain(9, 30, STEPS));
+        assertEquals(new Serie.Prochain(7, 7), Serie.prochain(0, 30, STEPS));
+        assertEquals(new Serie.Prochain(21, 1), Serie.prochain(20, 30, STEPS));
+        assertEquals(new Serie.Prochain(30, 9), Serie.prochain(21, 30, STEPS));
+    }
+
+    @Test
+    void onAStepDayTheNextStepIsTheFollowingOne() {
+        // jour 7 fait : le palier de 7 jours est dans les cadeaux, le suivant est le 14
+        assertEquals(new Serie.Prochain(14, 7), Serie.prochain(7, 30, STEPS));
+    }
+
+    @Test
+    void afterTheLastStepTheCycleStartsAgain() {
+        // jour 30 fait : le prochain palier est le 7 du cycle suivant, dans 7 jours
+        assertEquals(new Serie.Prochain(7, 7), Serie.prochain(30, 30, STEPS));
+        // un cycle sans palier à la fin : après le 21, le 7 revient après 9 jours de cycle + 7
+        assertEquals(new Serie.Prochain(7, 16), Serie.prochain(21, 30, Set.of(7)));
+    }
+
+    @Test
+    void noStepNoNext() {
+        assertEquals(null, Serie.prochain(5, 30, Set.of()));
+        // un palier hors du cycle ne compte pas
+        assertEquals(null, Serie.prochain(5, 30, Set.of(45)));
+    }
 }

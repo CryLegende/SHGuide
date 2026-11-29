@@ -89,4 +89,66 @@ class StreakTest {
         assertEquals(List.of("palier:7", "palier:14", "palier:21", "palier:30", "palier:7"),
                 s.pending.stream().filter(p -> p.startsWith("palier:")).toList());
     }
+
+    @Test
+    void recordBeatenOnlyAboveAnOldRecordOfFiveDays() {
+        PlayerState s = PlayerState.fresh("Bot");
+        s.best = 5;
+        s.streak = 5;
+        s.lastComplete = "2026-11-23";
+        Streak.onComplete(s, d("2026-11-24"), 30, STEPS);
+        assertEquals(5, s.recordBefore);
+        assertEquals(6, s.best);
+        assertTrue(Streak.recordBattu(s, 5));
+        assertFalse(Streak.recordBattu(s, 6));
+    }
+
+    @Test
+    void firstDaysNeverAnnounceARecord() {
+        PlayerState s = PlayerState.fresh("Bot");
+        Streak.onComplete(s, d("2026-11-23"), 30, STEPS);
+        Streak.onComplete(s, d("2026-11-24"), 30, STEPS);
+        assertEquals(1, s.recordBefore);
+        assertFalse(Streak.recordBattu(s, 5));
+        assertTrue(Streak.recordBattu(s, 0));
+    }
+
+    @Test
+    void reachingTheOldRecordAgainIsNotARecord() {
+        PlayerState s = PlayerState.fresh("Bot");
+        s.best = 12;
+        s.streak = 11;
+        s.lastComplete = "2026-11-23";
+        // 12e jour d'une nouvelle série : égale le record de 12, ne le bat pas
+        Streak.onComplete(s, d("2026-11-24"), 30, STEPS);
+        assertEquals(12, s.streak);
+        assertEquals(12, s.recordBefore);
+        assertFalse(Streak.recordBattu(s, 5));
+        // le 13e jour le bat
+        Streak.onComplete(s, d("2026-11-25"), 30, STEPS);
+        assertTrue(Streak.recordBattu(s, 5));
+    }
+
+    @Test
+    void aBrokenStreakBelowTheRecordIsNotARecord() {
+        PlayerState s = PlayerState.fresh("Bot");
+        s.best = 20;
+        s.streak = 20;
+        s.lastComplete = "2026-11-10";
+        Streak.onComplete(s, d("2026-11-24"), 30, STEPS);
+        assertEquals(1, s.streak);
+        assertFalse(Streak.recordBattu(s, 5));
+    }
+
+    @Test
+    void sameDayTwiceKeepsTheRecordBefore() {
+        PlayerState s = PlayerState.fresh("Bot");
+        s.best = 8;
+        s.streak = 8;
+        s.lastComplete = "2026-11-23";
+        Streak.onComplete(s, d("2026-11-24"), 30, STEPS);
+        Streak.onComplete(s, d("2026-11-24"), 30, STEPS);
+        assertEquals(8, s.recordBefore);
+        assertTrue(Streak.recordBattu(s, 5));
+    }
 }

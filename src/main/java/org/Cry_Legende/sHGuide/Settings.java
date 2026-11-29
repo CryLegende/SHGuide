@@ -21,7 +21,7 @@ record Settings(ZoneId zone, int checkSeconds, int checkPerTick, Map<String, Int
                 int newsMax, int newsRecentDays, DateTimeFormatter newsDate, int annonceBeforeMinutes, int annonceGraceMinutes,
                 Map<String, Son> sounds, DbConfig db,
                 AccueilConfig accueil, AnnonceBarre.Config annonceBar, List<Fleche.Source> arrowSources,
-                Map<String, List<String>> moments, int momentsPerSecond) {
+                Map<String, List<String>> moments, int momentsPerSecond, int recordMinimum) {
 
     /** Les sons que le plugin joue (section « sons » de config.yml). */
     static final List<String> SON_CLES = List.of("navigation", "clic", "clic-eteint", "tache", "tache-recompense", "programme",
@@ -257,7 +257,8 @@ record Settings(ZoneId zone, int checkSeconds, int checkPerTick, Map<String, Int
                         db.getString("utilisateur", ""), db.getString("mot-de-passe", "")),
                 AccueilConfig.read(c.getConfigurationSection("accueil")),
                 AnnonceBarre.Config.read(c.getConfigurationSection("annonce-barre")),
-                arrowSources(c.getConfigurationSection("fleches")), moments, momentsPerSecond);
+                arrowSources(c.getConfigurationSection("fleches")), moments, momentsPerSecond,
+                Math.max(0, serie.getInt("record-minimum", 5)));
     }
 
     /** « moments-par-seconde » : joueurs pour qui le moment « annonce » part au plus à chaque seconde (10 sans la clé). */

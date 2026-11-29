@@ -43,6 +43,7 @@ final class Streak {
                 s.streak = 1;
             }
         }
+        s.recordBefore = s.best;
         s.best = Math.max(s.best, s.streak);
         s.lastComplete = today;
         s.pending.add("jour");
@@ -52,6 +53,14 @@ final class Streak {
         }
         prune(s, day);
         return s.streak;
+    }
+
+    /**
+     * Vrai si le dernier jour complet a battu le record de série, et que l'ancien record valait au moins « minimum » jours
+     * (les premiers jours d'un joueur battent tous un record sans que cela dise rien).
+     */
+    static boolean recordBattu(PlayerState s, int minimum) {
+        return s.streak > s.recordBefore && s.recordBefore >= minimum && s.best == s.streak;
     }
 
     /** Série affichée aujourd'hui : 0 si les jours ratés depuis le dernier jour complet l'ont déjà cassée. */

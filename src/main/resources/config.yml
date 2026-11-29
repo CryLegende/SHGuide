@@ -204,6 +204,9 @@ programme:
 serie:
   # Les paliers recommencent après ce nombre de jours (jour 37 = palier 7).
   cycle: 30
+  # Le cadeau du jour dit « Nouveau record de série » quand le jour bat le record, si l'ancien record valait au moins ce
+  # nombre de jours (messages.yml, chat.record-serie). 0 : à chaque record, dès le premier jour.
+  record-minimum: 5
   # Commandes données en plus de la récompense du jour quand la série atteint ce jour du cycle.
   paliers:
     7:

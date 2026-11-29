@@ -88,6 +88,29 @@ final class Recompenses {
         };
     }
 
+    /** Prochain palier de la série du joueur aujourd'hui, null si le cycle n'en a pas. */
+    private static Serie.Prochain prochainPalier(SHGuide plugin, PlayerState state) {
+        int serie = Streak.display(state, plugin.today());
+        int cycle = plugin.settings().cycle();
+        return Serie.prochain(serie <= 0 ? 0 : ((serie - 1) % cycle) + 1, cycle, plugin.settings().stepDays());
+    }
+
+    /**
+     * Après le cadeau du jour : le prochain palier de la série quand le message du cadeau est vide (en bloc, par les commandes de
+     * config.yml : le palier ne peut pas se glisser dans sa phrase), puis une ligne si ce jour a battu le record de série.
+     */
+    private static void serieLines(SHGuide plugin, Player p, PlayerState state, boolean inMessage) {
+        Messages m = plugin.messages();
+        Serie.Prochain next = prochainPalier(plugin, state);
+        if (next != null && !inMessage) {
+            m.send(p, "palier-suivant", "reste", Texte.plural(Integer.toString(next.reste()), m.text("mots.jour"), m.text("mots.jours")),
+                    "palier", Texte.plural(Integer.toString(next.jour()), m.text("mots.jour"), m.text("mots.jours")));
+        }
+        if (Streak.recordBattu(state, plugin.settings().recordMinimum())) {
+            m.send(p, "record-serie", "serie", Texte.plural(Integer.toString(state.streak), m.text("mots.jour"), m.text("mots.jours")));
+        }
+    }
+
     /** Donne les cadeaux désignés ; faux (et un message) s'il n'y a rien à prendre. */
     static boolean claim(SHGuide plugin, Player p, String what) {
         Sessions.Session s = plugin.sessions().get(p.getUniqueId());
@@ -126,8 +149,14 @@ final class Recompenses {
         if (!onlyStep) {
             String gain = gains.isEmpty() ? "" : m.text("chat.recompense-gain", "texte", String.join(m.text("recompense-separateur"), gains));
             int serie = Streak.display(s.state, plugin.today());
+            Serie.Prochain next = daily ? prochainPalier(plugin, s.state) : null;
             m.send(p, daily ? "recompense" : "recompense-accueil", "gain", gain,
-                    "serie", Texte.plural(Integer.toString(serie), m.text("mots.jour"), m.text("mots.jours")));
+                    "serie", Texte.plural(Integer.toString(serie), m.text("mots.jour"), m.text("mots.jours")),
+                    "palier", next == null ? "" : m.text("chat.recompense-palier-suivant", "reste", Integer.toString(next.reste()),
+                            "palier", Texte.plural(Integer.toString(next.jour()), m.text("mots.jour"), m.text("mots.jours"))));
+        }
+        if (daily) {
+            serieLines(plugin, p, s.state, !m.text("chat.recompense").isEmpty());
         }
         plugin.sound(p, "recompense");
         plugin.sessions().refresh(p);

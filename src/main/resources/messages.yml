@@ -16,7 +16,15 @@ chat:
   reste-plusieurs: "plus que {n}"
   reste-une: "plus qu'une"
   programme-complet: "&7&l« &a&lJake &8&l» &7Vos tâches du jour sont faites, votre cadeau vous attend dans &a/jake&7."
-  recompense: "&7&l« &a&lJake &8&l» &7Cadeau récupéré{gain}&7. Série de &a{serie}&7."
+  # {palier} : recompense-palier-suivant, vide quand le cycle n'a aucun palier
+  recompense: "&7&l« &a&lJake &8&l» &7Cadeau récupéré{gain}&7. Série de &a{serie}&7{palier}."
+  # Le prochain palier dans la phrase du cadeau : {reste} jours qu'il reste (un nombre), {palier} le jour du palier (« 14 jours »)
+  recompense-palier-suivant: ", plus que &a{reste} &7pour le palier de &a{palier}"
+  # Quand recompense est vide (le cadeau s'écrit en bloc par les commandes de config.yml), le prochain palier tient sur une ligne :
+  # {reste} (« 5 jours ») et {palier} (« 14 jours »)
+  palier-suivant: "&7Plus que &a{reste} &7pour le palier de &a{palier}&7."
+  # Ligne du cadeau du jour qui bat le record de série (ancien record d'au moins serie.record-minimum jours) : {serie} (« 12 jours »)
+  record-serie: "&6&lNouveau record de série ! &7{serie} de suite."
   # {gain} des deux messages de cadeau, vide s'il n'y a rien à dire
   recompense-gain: ", &a{texte}"
   recompense-palier: "&7&l« &a&lJake &8&l» &7Palier de &a{jour} jours &7atteint, &a{gain} &7pour vous !"
