@@ -300,6 +300,15 @@ annonce-barre:
   actif: true
   minutes-avant: 30
   couleur: PURPLE
+  # Une fois l'event commencé, la barre se retire de chez les joueurs déjà sur place : pour chaque commande de clic de
+  # l'annonce (ce qui suit le « | » de /shguide annonce), les mondes où se passe l'event.
+  sur-place:
+    "warp arene":
+      - arene
+    "minijeu join":
+      - Revent
+    "events":
+      - Revent
 
 # Sons joués au joueur (charte des sons SkyHand). Chaque son : son (clé du jeu), volume, pitch. Vide ou « none » = aucun.
 sons:

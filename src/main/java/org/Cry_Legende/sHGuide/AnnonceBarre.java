@@ -6,6 +6,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -18,15 +19,20 @@ import java.util.function.Function;
 /**
  * Barre en haut de l'écran de tout le serveur pour l'event annoncé (/shguide annonce, envoyé par les rappels du bot
  * des évènements) : compte à rebours pendant les « minutes-avant » qui précèdent son début, puis « commence » pendant
- * « annonce-apres-debut-minutes ». Une seule barre, partagée par tous les joueurs.
+ * « annonce-apres-debut-minutes ». Une seule barre, partagée par tous les joueurs ; une fois l'event commencé, elle se
+ * retire de chez ceux qui y sont déjà (« sur-place »).
  */
 final class AnnonceBarre {
 
-    record Config(boolean enabled, int beforeMinutes, BossBar.Color color) {
+    /**
+     * @param surPlace pour chaque commande de clic d'annonce (sans « / », en minuscules), les mondes où se passe l'event :
+     *                 un joueur qui s'y trouve ne voit plus la barre une fois l'event commencé
+     */
+    record Config(boolean enabled, int beforeMinutes, BossBar.Color color, Map<String, Set<String>> surPlace) {
 
         static Config read(ConfigurationSection c) {
             if (c == null) {
-                return new Config(false, 30, BossBar.Color.PURPLE);
+                return new Config(false, 30, BossBar.Color.PURPLE, Map.of());
             }
             BossBar.Color color;
             try {
@@ -34,7 +40,36 @@ final class AnnonceBarre {
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException("annonce-barre.couleur inconnue : " + c.getString("couleur"));
             }
-            return new Config(c.getBoolean("actif", true), Math.max(1, c.getInt("minutes-avant", 30)), color);
+            Map<String, Set<String>> surPlace = new HashMap<>();
+            ConfigurationSection s = c.getConfigurationSection("sur-place");
+            if (s != null) {
+                for (String commande : s.getKeys(false)) {
+                    Set<String> mondes = new HashSet<>();
+                    for (String m : s.getStringList(commande)) {
+                        if (!m.isBlank()) {
+                            mondes.add(m.trim().toLowerCase(Locale.ROOT));
+                        }
+                    }
+                    surPlace.put(commande(commande), Collections.unmodifiableSet(mondes));
+                }
+            }
+            return new Config(c.getBoolean("actif", true), Math.max(1, c.getInt("minutes-avant", 30)), color,
+                    Collections.unmodifiableMap(surPlace));
+        }
+
+        /** Vrai si un joueur dans ce monde est déjà là où se passe l'event que lance cette commande de clic. */
+        boolean surPlace(String clic, String monde) {
+            Set<String> mondes = surPlace.get(commande(clic));
+            return mondes != null && monde != null && mondes.contains(monde.toLowerCase(Locale.ROOT));
+        }
+
+        /** « /Warp  Arene » → « warp arene ». */
+        static String commande(String c) {
+            String t = c == null ? "" : c.trim();
+            if (t.startsWith("/")) {
+                t = t.substring(1);
+            }
+            return t.replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
         }
     }
 
@@ -72,8 +107,15 @@ final class AnnonceBarre {
             bar.progress(progress);
             bar.color(b.color());
         }
+        boolean commence = left <= 0;
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (shown.add(p.getUniqueId())) {
+            UUID id = p.getUniqueId();
+            if (commence && b.surPlace(a.click(), p.getWorld().getName())) {
+                // déjà à l'event : « commence maintenant » ne lui sert plus
+                if (shown.remove(id)) {
+                    p.hideBossBar(bar);
+                }
+            } else if (shown.add(id)) {
                 p.showBossBar(bar);
             }
         }
