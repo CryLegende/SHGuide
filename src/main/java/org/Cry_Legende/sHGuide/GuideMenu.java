@@ -78,7 +78,6 @@ final class GuideMenu {
             holder.inv = Bukkit.createInventory(holder, screen.size(), Messages.item(Texte.line(screen.title(), d.ctx)));
             holder.inv.setContents(items);
             p.openInventory(holder.inv);
-            plugin.sound(p, "ouverture");
         } else {
             holder.inv.setContents(items);
         }
@@ -340,6 +339,7 @@ final class GuideMenu {
             switch (a.type()) {
                 case MENU -> {
                     quiet = true;
+                    plugin.sound(p, "navigation");
                     open(plugin, p, a.arg(), 0);
                 }
                 case RECUPERER -> {
@@ -347,12 +347,24 @@ final class GuideMenu {
                     Recompenses.claim(plugin, p, a.arg());
                     open(plugin, p, h.screen, h.page);
                 }
-                case PAGE -> open(plugin, p, h.screen, h.page + Integer.parseInt(a.arg()));
+                case PAGE -> {
+                    quiet = true;
+                    plugin.sound(p, "navigation");
+                    open(plugin, p, h.screen, h.page + Integer.parseInt(a.arg()));
+                }
                 case FLECHE -> {
-                    plugin.toggleArrow(p);
+                    quiet = true;
+                    Boolean coupee = plugin.toggleArrow(p);
+                    if (coupee != null) {
+                        plugin.sound(p, coupee ? "clic-eteint" : "clic");
+                    }
                     open(plugin, p, h.screen, h.page);
                 }
-                case FERMER -> p.closeInventory();
+                case FERMER -> {
+                    quiet = true;
+                    plugin.sound(p, "navigation");
+                    p.closeInventory();
+                }
                 case MESSAGE -> p.sendMessage(Messages.chat(a.arg().replace("{joueur}", p.getName())));
                 case SON -> p.playSound(p.getLocation(), a.arg(), 1f, 1f);
                 case CONSOLE -> plugin.runCommands(p, List.of("[console] " + a.arg()));

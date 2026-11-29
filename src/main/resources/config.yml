@@ -301,21 +301,63 @@ annonce-barre:
   minutes-avant: 30
   couleur: PURPLE
 
-# Sons joués au joueur, vides = aucun.
+# Sons joués au joueur (charte des sons SkyHand). Chaque son : son (clé du jeu), volume, pitch. Vide ou « none » = aucun.
 sons:
-  ouverture: ui.toast.in
-  # clic sur un bouton qui lance une commande
-  clic: ui.button.click
-  tache: entity.experience_orb.pickup
-  programme: ui.toast.challenge_complete
-  recompense: entity.player.levelup
-  refus: entity.villager.no
-  # un cadeau arrive dans les récompenses (cadeau de bienvenue, cadeau du lendemain)
-  cadeau: block.note_block.pling
-  # une étape du tutoriel est faite
-  etape: entity.experience_orb.pickup
+  # changer d'écran ou de page, fermer le menu (ouvrir Jake par une commande ou un PNJ ne fait aucun bruit)
+  navigation:
+    son: item.book.page_turn
+    volume: 0.8
+    pitch: 1.0
+  # bouton qui lance une commande, flèche du tutoriel remise
+  clic:
+    son: ui.button.click
+    volume: 0.25
+    pitch: 1.0
+  # flèche du tutoriel coupée
+  clic-eteint:
+    son: ui.button.click
+    volume: 0.25
+    pitch: 0.8
+  # une tâche du programme du jour est faite
+  tache:
+    son: block.note_block.harp
+    volume: 0.5
+    pitch: 1.2
+  # une tâche du programme du jour qui a sa propre récompense est faite
+  tache-recompense:
+    son: entity.player.levelup
+    volume: 0.5
+    pitch: 1.0
+  # le programme du jour est complet
+  programme:
+    son: entity.player.levelup
+    volume: 0.5
+    pitch: 1.0
+  # cadeaux pris dans les récompenses de Jake
+  recompense:
+    son: entity.player.levelup
+    volume: 0.5
+    pitch: 1.0
+  # rien à prendre dans les récompenses
+  refus:
+    son: entity.villager.no
+    volume: 0.6
+    pitch: 1.0
+  # un cadeau vient d'arriver dans les récompenses (cadeau de bienvenue, cadeau du lendemain)
+  cadeau:
+    son: block.note_block.pling
+    volume: 0.6
+    pitch: 1.5
+  # une étape du tutoriel est faite (elle donne sa récompense)
+  etape:
+    son: entity.player.levelup
+    volume: 0.5
+    pitch: 1.0
   # le tutoriel est fini
-  tutoriel-fin: ui.toast.challenge_complete
+  tutoriel-fin:
+    son: ui.toast.challenge_complete
+    volume: 0.5
+    pitch: 1.0
 
 # Joueurs pour qui le moment « annonce » part au plus à chaque seconde : une annonce vue par tout le serveur ne lance pas
 # toutes ses commandes d'un coup.

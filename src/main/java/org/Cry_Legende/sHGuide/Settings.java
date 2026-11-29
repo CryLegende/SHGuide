@@ -19,9 +19,43 @@ record Settings(ZoneId zone, int checkSeconds, int checkPerTick, Map<String, Int
                 List<ObjectiveDef> objectives, int objectiveMax,
                 int returnDays, long returnDelayTicks, String dialogCondition, List<String> dialogCommands,
                 int newsMax, int newsRecentDays, DateTimeFormatter newsDate, int annonceBeforeMinutes, int annonceGraceMinutes,
-                Map<String, String> sounds, DbConfig db,
+                Map<String, Son> sounds, DbConfig db,
                 AccueilConfig accueil, AnnonceBarre.Config annonceBar, List<Fleche.Source> arrowSources,
                 Map<String, List<String>> moments, int momentsPerSecond) {
+
+    /** Les sons que le plugin joue (section « sons » de config.yml). */
+    static final List<String> SON_CLES = List.of("navigation", "clic", "clic-eteint", "tache", "tache-recompense", "programme",
+            "recompense", "refus", "cadeau", "etape", "tutoriel-fin");
+
+    /** Un son : clé du jeu, volume, pitch. Le nom seul (ancien format) joue à volume et pitch 1. */
+    record Son(String name, float volume, float pitch) {
+
+        static Son read(ConfigurationSection c, String key) {
+            String path = "sons." + key;
+            if (!c.contains(path)) {
+                return null;
+            }
+            String name;
+            float volume = 1f;
+            float pitch = 1f;
+            if (c.isConfigurationSection(path)) {
+                name = c.getString(path + ".son");
+                if (c.contains(path + ".volume")) {
+                    volume = (float) c.getDouble(path + ".volume");
+                }
+                if (c.contains(path + ".pitch")) {
+                    pitch = (float) c.getDouble(path + ".pitch");
+                }
+            } else {
+                name = c.getString(path);
+            }
+            return new Son(name == null ? "" : name.trim(), volume, pitch);
+        }
+
+        boolean silent() {
+            return name.isEmpty() || name.equalsIgnoreCase("none");
+        }
+    }
 
     /**
      * Tâche du programme : « compteurs » (écart depuis le début du jour), « compte » (valeurs égales à egal, écart
@@ -178,11 +212,11 @@ record Settings(ZoneId zone, int checkSeconds, int checkPerTick, Map<String, Int
         }
 
         ConfigurationSection ret = need(c, "retour");
-        Map<String, String> sounds = new LinkedHashMap<>();
-        ConfigurationSection so = c.getConfigurationSection("sons");
-        if (so != null) {
-            for (String k : so.getKeys(false)) {
-                sounds.put(k, so.getString(k, ""));
+        Map<String, Son> sounds = new LinkedHashMap<>();
+        for (String k : SON_CLES) {
+            Son son = Son.read(c, k);
+            if (son != null) {
+                sounds.put(k, son);
             }
         }
 

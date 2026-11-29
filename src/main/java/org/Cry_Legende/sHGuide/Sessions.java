@@ -188,7 +188,7 @@ final class Sessions implements Listener {
             for (Programme.TaskView v : t.newlyDone()) {
                 String reste = left == 1 ? m.text("chat.reste-une") : m.text("chat.reste-plusieurs", "n", Integer.toString(left));
                 m.send(p, "tache-faite", "tache", v.text(), "reste", reste);
-                plugin.sound(p, "tache");
+                plugin.sound(p, v.def().reward().isEmpty() ? "tache" : "tache-recompense");
             }
         } else {
             m.send(p, "programme-complet");

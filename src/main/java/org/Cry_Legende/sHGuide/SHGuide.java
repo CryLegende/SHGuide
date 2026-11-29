@@ -5,6 +5,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
@@ -166,7 +167,10 @@ public final class SHGuide extends JavaPlugin {
      */
     private Files readFiles(boolean startup) {
         List<String> momentErrors = new ArrayList<>();
-        Settings s = read("config.yml", file -> Settings.read(file, startup ? momentErrors : null));
+        Settings s = read("config.yml", file -> {
+            file.setDefaults(sonsDuJar());
+            return Settings.read(file, startup ? momentErrors : null);
+        });
         report("config.yml", momentErrors.stream().map(e -> e + " (aucun moment ne part jusqu'au prochain /shguide reload)").toList(), startup);
         MenusConfig menus = readOrDefault("menus.yml", MenusConfig::read, startup);
         List<String> newsErrors = new ArrayList<>();
@@ -216,6 +220,20 @@ public final class SHGuide extends JavaPlugin {
         }
     }
 
+    /** Un son absent du config.yml du serveur joue celui du jar : c'est la seule section pour laquelle le jar sert de défaut. */
+    private YamlConfiguration sonsDuJar() {
+        YamlConfiguration out = new YamlConfiguration();
+        ConfigurationSection sons = resource("config.yml").getConfigurationSection("sons");
+        if (sons != null) {
+            for (String k : sons.getKeys(true)) {
+                if (!sons.isConfigurationSection(k)) {
+                    out.set("sons." + k, sons.get(k));
+                }
+            }
+        }
+        return out;
+    }
+
     private YamlConfiguration resource(String name) {
         return YamlConfiguration.loadConfiguration(new InputStreamReader(getResource(name), StandardCharsets.UTF_8));
     }
@@ -248,11 +266,12 @@ public final class SHGuide extends JavaPlugin {
     }
 
     /** Coupe ou remet la flèche du tutoriel. */
-    void toggleArrow(Player p) {
+    /** @return vrai si la flèche est maintenant coupée, faux si elle est remise, null si le joueur n'est pas encore chargé */
+    Boolean toggleArrow(Player p) {
         Sessions.Session s = sessions.get(p.getUniqueId());
         if (s == null) {
             messages().send(p, "chargement");
-            return;
+            return null;
         }
         s.state.arrowOff = !s.state.arrowOff;
         sessions.markDirty(p);
@@ -260,6 +279,7 @@ public final class SHGuide extends JavaPlugin {
             fleche.setTarget(p, null, "");
         }
         messages().send(p, s.state.arrowOff ? "fleche-off" : "fleche-on");
+        return s.state.arrowOff;
     }
 
     Settings settings() {
@@ -377,9 +397,9 @@ public final class SHGuide extends JavaPlugin {
     }
 
     void sound(Player p, String key) {
-        String name = settings().sounds().get(key);
-        if (name != null && !name.isEmpty()) {
-            p.playSound(p.getLocation(), name, 1f, 1f);
+        Settings.Son son = settings().sounds().get(key);
+        if (son != null && !son.silent()) {
+            p.playSound(p.getLocation(), son.name(), son.volume(), son.pitch());
         }
     }
 }
