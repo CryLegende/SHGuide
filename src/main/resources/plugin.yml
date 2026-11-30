@@ -2,6 +2,7 @@ name: SHGuide
 version: '${project.version}'
 main: org.Cry_Legende.sHGuide.SHGuide
 api-version: '1.20'
+description: "Jake, le guide du joueur : objectif du moment, tâches du jour, récompenses et série, nouveautés, retour guidé, accueil des nouveaux."
 author: Cry_Legende
 # Tâches, objectifs et retour sont lus par PlaceholderAPI : sans lui le guide n'a rien à compter.
 depend:

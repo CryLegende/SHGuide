@@ -14,6 +14,8 @@
 
 ## Présentation
 
+Jake, le guide du joueur : objectif du moment, tâches du jour, récompenses et série, nouveautés, retour guidé, accueil des nouveaux.
+
 À tout moment, le joueur voit une seule chose à faire et a une raison de revenir le lendemain. Jake (`/guide`, ou un clic sur Jake avec SHIslandJake) ouvre un accueil court, et chaque sujet a son écran :
 
 ```
@@ -26,6 +28,10 @@ accueil ─┬─ objectif du moment (un clic y emmène)
 ```
 
 Chaque écran s'ouvre aussi directement (`/guide taches`, `/guide recompenses`…), depuis le chat, un dialogue ou un autre menu. Les écrans, leurs cases, leurs textes et leurs clics sont tous dans `menus.yml`.
+
+Utilisé sur : **Opale**.
+
+## Fonctionnement
 
 | Partie | Effet |
 |---|---|
@@ -54,29 +60,6 @@ L'accueil ne concerne que les nouveaux joueurs, les anciens ne voient rien de to
 La flèche sert aussi en dehors de l'accueil, à tous les joueurs : chaque entrée de la section `fleches` donne une `cible` (`monde x y z`, ou un placeholder qui le donne) et un `nom` ou un `texte`. Une cible de plusieurs points (`monde x y z x y z …`) est un chemin : la flèche avance dessus avec le joueur et montre toujours un endroit devant lui, sans se retourner quand il dépasse un point. `fin` est le texte laissé un moment quand la cible disparaît, pendant que la flèche s'efface. La première cible lisible passe avant celle du tutoriel : un joueur n'a jamais deux flèches. Le mouvement, l'inclinaison et les envois se règlent dans `accueil.fleche.reglages`.
 
 Le plugin ne connaît aucun autre plugin : tout passe par des placeholders PlaceholderAPI et des commandes écrits dans `config.yml`. Les joueurs sont vérifiés un par un, chacun une fois par `verification-secondes`, et les placeholders du guide lisent seulement le dernier calcul. Une tâche faite n'est plus relue jusqu'à minuit, et les placeholders coûteux (`placeholders-lents`) sont lus moins souvent.
-
-Utilisé sur : **Opale**.
-
-## Dépendances
-
-Requises : `PlaceholderAPI`, une base MariaDB (table `shguide_joueurs`, créée au démarrage). Optionnelle : `packetevents` (la flèche, envoyée en paquets ; sans lui, pas de flèche). Les placeholders des cibles (`fleches`) sont lus hors du fil principal.
-
-## Commandes
-
-| Commande | Permission | Effet |
-|---|---|---|
-| `/guide [écran]` | `shguide.use` | Accueil de Jake, ou un de ses écrans (`taches`, `recompenses`, `nouveautes`, `aide`, `premiers-pas`, accents facultatifs) |
-| `/guide retour [commande]` | `shguide.use` | Bouton Retour d'un menu que Jake peut ouvrir : revient à l'écran de Jake d'où vient le joueur, sinon lance la commande |
-| `/guide aller` | `shguide.use` | Lance le clic de l'objectif du moment |
-| `/guide fleche` | `shguide.use` | Coupe ou remet la flèche du tutoriel |
-| `/shguide reload` | `shguide.admin.reload` | Recharge les quatre fichiers ; si l'un est invalide, rien ne change et le message donne le fichier et la clé. Au démarrage, une nouveauté illisible est laissée de côté et un `menus.yml` illisible est remplacé par celui du jar : le guide marche, la console le dit |
-| `/shguide info <joueur>` | `shguide.admin.info` | Programme, série et dates d'un joueur |
-| `/shguide annonce <minutes\|HH:MM> <texte> \| <commande>` | `shguide.admin.annonce` | Event qui commence dans `<minutes>` ou à `HH:MM` : il devient l'objectif du moment de tout le serveur `annonce-avant-minutes` avant son début, et sa barre de compte à rebours s'affiche `annonce-barre.minutes-avant` avant. L'annoncer plusieurs fois remplace l'annonce. |
-| `/shguide set <joueur> <serie\|jour\|derniere-venue\|dernier-complet\|premier-jour> <valeur>` | `shguide.admin.set` | Corrige un joueur (dates au format 2026-11-23, `aucun` efface `dernier-complet` et `premier-jour`) |
-| `/shguide accueil <joueur> <nouveau\|fin\|arrivee>` | `shguide.admin.accueil` | Refait du joueur un nouveau joueur (cadeaux, tutoriel et arrivée remis à zéro), finit son tutoriel, ou rejoue son arrivée là où il est |
-| `/shguide reset <joueur>` | `shguide.admin.reset` | Remet le guide du joueur à zéro |
-
-`shguide.admin` donne toutes les sous-commandes de `/shguide`. `shguide.use` est `op` par défaut : les joueurs le reçoivent par leur groupe.
 
 ## Placeholders
 
@@ -126,6 +109,43 @@ moments:
 
 Un jour complet lance `programme-complet`, puis `palier` si la série atteint un palier, puis `cadeau-pret`. La récompense propre à une tâche (`recompense`, voir Tâches du jour) n'est pas un moment : elle part aussi pour la dernière tâche du jour, avant `programme-complet`. Une annonce est un nom et une minute de début : les rappels du bot (`shguide annonce HH:MM …`) d'un même event restent la même annonce. Un redémarrage du serveur ou un rechargement du plugin oublie ce qui a été dit : l'annonce repart pour tous les joueurs au rappel suivant du bot. Un moment inconnu ou une valeur qui n'est pas une liste est refusé par `/shguide reload`, qui nomme la clé ; au démarrage, la section `moments` invalide est ignorée (la console nomme la clé, aucun moment ne part) et le guide démarre quand même.
 
+## Dépendances
+
+- Obligatoires : `PlaceholderAPI`
+- Optionnelles : `HeadDatabase` (icônes `hdb-<id>`), `packetevents` (la flèche, envoyée en paquets ; sans lui, pas de flèche)
+
+Le guide garde l'état des joueurs dans une base MariaDB (table `shguide_joueurs`, créée au démarrage). Les placeholders des cibles (`fleches`) sont lus hors du fil principal.
+
+## Commandes
+
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/guide [écran]` | — | Accueil de Jake, ou un de ses écrans (`taches`, `recompenses`, `nouveautes`, `aide`, `premiers-pas`, accents facultatifs) | `shguide.use` |
+| `/guide retour [commande]` | — | Bouton Retour d'un menu que Jake peut ouvrir : revient à l'écran de Jake d'où vient le joueur, sinon lance la commande | `shguide.use` |
+| `/guide aller` | — | Lance le clic de l'objectif du moment | `shguide.use` |
+| `/guide fleche` | — | Coupe ou remet la flèche du tutoriel | `shguide.use` |
+| `/shguide reload` | — | Recharge les quatre fichiers ; si l'un est invalide, rien ne change et le message donne le fichier et la clé. Au démarrage, une nouveauté illisible est laissée de côté et un `menus.yml` illisible est remplacé par celui du jar : le guide marche, la console le dit | `shguide.admin.reload` |
+| `/shguide info <joueur>` | — | Programme, série et dates d'un joueur | `shguide.admin.info` |
+| `/shguide annonce <minutes\|HH:MM> <texte> \| <commande>` | — | Event qui commence dans `<minutes>` ou à `HH:MM` : il devient l'objectif du moment de tout le serveur `annonce-avant-minutes` avant son début, et sa barre de compte à rebours s'affiche `annonce-barre.minutes-avant` avant. L'annoncer plusieurs fois remplace l'annonce. | `shguide.admin.annonce` |
+| `/shguide set <joueur> <serie\|jour\|derniere-venue\|dernier-complet\|premier-jour> <valeur>` | — | Corrige un joueur (dates au format 2026-11-23, `aucun` efface `dernier-complet` et `premier-jour`) | `shguide.admin.set` |
+| `/shguide accueil <joueur> <nouveau\|fin\|arrivee>` | — | Refait du joueur un nouveau joueur (cadeaux, tutoriel et arrivée remis à zéro), finit son tutoriel, ou rejoue son arrivée là où il est | `shguide.admin.accueil` |
+| `/shguide reset <joueur>` | — | Remet le guide du joueur à zéro | `shguide.admin.reset` |
+
+`shguide.admin` donne toutes les sous-commandes de `/shguide`. `shguide.use` est `op` par défaut : les joueurs le reçoivent par leur groupe.
+
+## Permissions
+
+| Permission | Description | Par défaut |
+|---|---|---|
+| `shguide.use` | Ouvrir le menu de Jake (`/guide`). | `op` |
+| `shguide.admin` | Toutes les sous-commandes de `/shguide`. | `op` |
+| `shguide.admin.reload` | Recharger les quatre fichiers de configuration. | `op` |
+| `shguide.admin.info` | Voir l'état du guide d'un joueur. | `op` |
+| `shguide.admin.annonce` | Annoncer un event qui commence bientôt. | `op` |
+| `shguide.admin.set` | Corriger la série ou les dates d'un joueur. | `op` |
+| `shguide.admin.reset` | Remettre à zéro le guide d'un joueur. | `op` |
+| `shguide.admin.accueil` | Refaire d'un joueur un nouveau joueur, finir son tutoriel ou rejouer son arrivée (essais). | `op` |
+
 ## Configuration
 
 Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'ouvrir :
@@ -147,3 +167,11 @@ mvn clean package
 ```
 
 Le jar est généré dans `target/`.
+
+---
+
+<div align="center">
+
+<sub>Développé par <b>Cry_Legende</b> pour le serveur <b>SkyHand</b> · Tous droits réservés</sub>
+
+</div>
