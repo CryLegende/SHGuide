@@ -94,6 +94,8 @@
 #
 # Un reload valide les quatre fichiers avant de les appliquer : si l'un est invalide, rien ne change et le message
 # donne le fichier et l'erreur. Demande un redémarrage : base-de-donnees.
+# Au démarrage et au reload, une option du plugin absente de config.yml, menus.yml ou messages.yml y est ajoutée avec sa
+# valeur livrée ; les tâches, objectifs, paliers, flèches, écrans et l'accueil ne reçoivent jamais les exemples livrés.
 #
 # ======================================================================== #
 

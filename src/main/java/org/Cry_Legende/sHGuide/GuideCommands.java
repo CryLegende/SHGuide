@@ -151,8 +151,9 @@ final class GuideCommands implements TabExecutor {
         for (String line : plugin.messages().lines("chat.info", "joueur", p.getName(), "jour", String.valueOf(s.state.day),
                 "palier", Integer.toString(s.state.palier), "faites", Long.toString(done), "total", Integer.toString(total),
                 "serie", Integer.toString(Streak.display(s.state, today)), "record", Integer.toString(s.state.best),
-                "joker", Streak.jokerAvailable(s.state, today) ? "oui" : "non", "venue", String.valueOf(s.state.lastSeen),
-                "attente", s.state.pending.isEmpty() ? "rien" : String.join(", ", s.state.pending))) {
+                "joker", plugin.messages().text(Streak.jokerAvailable(s.state, today) ? "mots.oui" : "mots.non"),
+                "venue", String.valueOf(s.state.lastSeen),
+                "attente", s.state.pending.isEmpty() ? plugin.messages().text("mots.rien") : String.join(", ", s.state.pending))) {
             sender.sendMessage(Messages.chat(line));
         }
     }

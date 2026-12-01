@@ -6,12 +6,14 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -22,6 +24,14 @@ import java.util.logging.Level;
 
 /** Jake, le guide du joueur : objectif du moment, tâches du jour, récompenses, nouveautés, retour guidé, accueil. */
 public final class SHGuide extends JavaPlugin {
+
+    /**
+     * Sections de contenu de config.yml et menus.yml : les entrées d'exemple du jar n'y sont jamais ajoutées (les autres
+     * options nouvelles du jar sont ajoutées seules aux fichiers du serveur).
+     */
+    private static final String[] CONTENUS_CONFIG = {"programme.taches", "programme.tournantes", "programme.recompenses-du-jour",
+            "serie.paliers", "serie.gains", "objectifs", "annonce-barre.sur-place", "fleches", "accueil"};
+    private static final String[] CONTENUS_MENUS = {"menus", "cadre.accents"};
 
     /** Les quatre fichiers, lus ensemble : un reload les remplace tous d'un coup, ou aucun. */
     private record Files(Settings settings, MenusConfig menus, Nouveautes nouveautes, Messages messages) {
@@ -168,12 +178,16 @@ public final class SHGuide extends JavaPlugin {
      */
     private Files readFiles(boolean startup) {
         List<String> momentErrors = new ArrayList<>();
-        Settings s = read("config.yml", file -> {
+        Settings s = merged("config.yml", file -> {
             file.setDefaults(sonsDuJar());
             return Settings.read(file, startup ? momentErrors : null);
-        });
+        }, CONTENUS_CONFIG);
         report("config.yml", momentErrors.stream().map(e -> e + " (aucun moment ne part jusqu'au prochain /shguide reload)").toList(), startup);
-        MenusConfig menus = readOrDefault("menus.yml", MenusConfig::read, startup);
+        MenusConfig menus = readOrDefault("menus.yml", file -> {
+            // menus.yml n'a pas le jar en valeurs par défaut : un bouton sans « brille » ne prend pas celui du jar
+            file.setDefaults(new YamlConfiguration());
+            return MenusConfig.read(file);
+        }, startup, CONTENUS_MENUS);
         List<String> newsErrors = new ArrayList<>();
         Nouveautes news;
         try {
@@ -209,9 +223,10 @@ public final class SHGuide extends JavaPlugin {
         }
     }
 
-    private <T> T readOrDefault(String name, java.util.function.Function<YamlConfiguration, T> reader, boolean startup) {
+    private <T> T readOrDefault(String name, java.util.function.Function<YamlConfiguration, T> reader, boolean startup,
+                                String... contenus) {
         try {
-            return read(name, reader);
+            return merged(name, reader, contenus);
         } catch (InvalidFile e) {
             if (!startup) {
                 throw e;
@@ -237,6 +252,30 @@ public final class SHGuide extends JavaPlugin {
 
     private YamlConfiguration resource(String name) {
         return YamlConfiguration.loadConfiguration(new InputStreamReader(getResource(name), StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Fichier du serveur (copié depuis le jar s'il manque) complété des options nouvelles du jar, hors sections de
+     * contenu ; le jar y est en valeurs par défaut jusqu'à ce que « reader » les change.
+     */
+    private <T> T merged(String name, java.util.function.Function<YamlConfiguration, T> reader, String... contenus) {
+        YamlConfiguration file;
+        try {
+            file = FichierConfig.charger(this, name, contenus);
+        } catch (InvalidConfigurationException e) {
+            String message = String.valueOf(e.getMessage());
+            if (message.startsWith(name + " : ")) {
+                message = message.substring(name.length() + 3);
+            }
+            throw new InvalidFile(name, new IllegalArgumentException(message));
+        } catch (IOException e) {
+            throw new InvalidFile(name, new IllegalArgumentException(e.getMessage()));
+        }
+        try {
+            return reader.apply(file);
+        } catch (RuntimeException e) {
+            throw new InvalidFile(name, e);
+        }
     }
 
     private <T> T read(String name, java.util.function.Function<YamlConfiguration, T> reader) {

@@ -76,6 +76,10 @@ recompense-separateur: "&7, &a"
 mots:
   jour: "jour"
   jours: "jours"
+  # Mots de /shguide info : joker encore là ou non, rien à prendre.
+  oui: "oui"
+  non: "non"
+  rien: "rien"
 
 # Temps avant les nouvelles tâches
 duree:
