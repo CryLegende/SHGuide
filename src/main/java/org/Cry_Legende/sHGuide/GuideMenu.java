@@ -31,7 +31,8 @@ final class GuideMenu {
     private static final class Holder implements InventoryHolder {
         final String screen;
         int page;
-        Map<Integer, List<String>> clicks = Map.of();
+        /** Posé par le fil principal, lu par le fil de l'événement du clic. */
+        volatile Map<Integer, List<String>> clicks = Map.of();
         Texte.Contexte ctx;
         Inventory inv;
 
