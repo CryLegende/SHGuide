@@ -25,6 +25,11 @@ final class TitreSeul extends PacketListenerAbstract {
 
     /** Joueur → fin de la garde, en millisecondes. */
     private final Map<UUID, Long> kept = new ConcurrentHashMap<>();
+    /**
+     * Garde la table et l'écouteur d'accord : une déconnexion arrive sur le fil du monde du joueur, deux à la fois sur deux
+     * mondes, et le dernier à partir débranche l'écouteur.
+     */
+    private final Object lock = new Object();
     private PacketListenerCommon registered;
 
     TitreSeul() {
@@ -33,9 +38,11 @@ final class TitreSeul extends PacketListenerAbstract {
 
     /** Montre le titre et le garde seul à l'écran pendant « keepTicks ». */
     void show(Player p, Component title, Component subtitle, int in, int stay, int out, int keepTicks) {
-        kept.put(p.getUniqueId(), System.currentTimeMillis() + keepTicks * 50L);
-        if (registered == null) {
-            registered = PacketEvents.getAPI().getEventManager().registerListener(this);
+        synchronized (lock) {
+            kept.put(p.getUniqueId(), System.currentTimeMillis() + keepTicks * 50L);
+            if (registered == null) {
+                registered = PacketEvents.getAPI().getEventManager().registerListener(this);
+            }
         }
         var players = PacketEvents.getAPI().getPlayerManager();
         players.sendPacketSilently(p, new WrapperPlayServerSetTitleTimes(in, stay, out));
@@ -45,17 +52,21 @@ final class TitreSeul extends PacketListenerAbstract {
 
     /** Fin de la garde (durée passée, déconnexion). */
     void release(UUID id) {
-        kept.remove(id);
-        if (kept.isEmpty()) {
-            close();
+        synchronized (lock) {
+            kept.remove(id);
+            if (kept.isEmpty()) {
+                close();
+            }
         }
     }
 
     void close() {
-        kept.clear();
-        if (registered != null) {
-            PacketEvents.getAPI().getEventManager().unregisterListener(registered);
-            registered = null;
+        synchronized (lock) {
+            kept.clear();
+            if (registered != null) {
+                PacketEvents.getAPI().getEventManager().unregisterListener(registered);
+                registered = null;
+            }
         }
     }
 
