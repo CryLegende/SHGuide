@@ -13,7 +13,7 @@ final class Num {
             return OptionalDouble.empty();
         }
         String t = text.replace(" ", "").replace(" ", "").replace(" ", "").replace(',', '.').trim();
-        if (t.isEmpty()) {
+        if (t.isEmpty() || !mayBeNumber(t)) {
             return OptionalDouble.empty();
         }
         try {
@@ -22,6 +22,28 @@ final class Num {
         } catch (NumberFormatException e) {
             return OptionalDouble.empty();
         }
+    }
+
+    /**
+     * Faux pour ce que Double.parseDouble refuserait de toute façon (« oui », « p01_03 », « 12/600 ») : les placeholders
+     * de texte passent ici à chaque vérification, et l'exception coûte bien plus que ce contrôle.
+     */
+    private static boolean mayBeNumber(String t) {
+        char first = t.charAt(0);
+        boolean sign = first == '-' || first == '+';
+        char lead = sign ? (t.length() > 1 ? t.charAt(1) : ' ') : first;
+        if (!(lead >= '0' && lead <= '9') && lead != '.') {
+            return false;
+        }
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            boolean ok = c >= '0' && c <= '9' || c == '.' || c == '-' || c == '+' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
+                    || c == 'x' || c == 'X' || c == 'p' || c == 'P';
+            if (!ok) {
+                return false;
+            }
+        }
+        return true;
     }
 
     static String format(double value) {

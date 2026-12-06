@@ -42,13 +42,20 @@ final class GuideStore {
         }
     }
 
+    static String toJson(PlayerState s) {
+        return GSON.toJson(s);
+    }
+
     void save(UUID id, PlayerState s) throws SQLException {
-        String json = GSON.toJson(s);
+        save(id, s.name, toJson(s));
+    }
+
+    void save(UUID id, String name, String json) throws SQLException {
         try (Connection c = source.getConnection(); PreparedStatement ps = c.prepareStatement(
                 "INSERT INTO shguide_joueurs (uuid, name, data) VALUES (?, ?, ?) "
                         + "ON DUPLICATE KEY UPDATE name = VALUES(name), data = VALUES(data)")) {
             ps.setString(1, id.toString());
-            ps.setString(2, s.name);
+            ps.setString(2, name);
             ps.setString(3, json);
             ps.executeUpdate();
         }

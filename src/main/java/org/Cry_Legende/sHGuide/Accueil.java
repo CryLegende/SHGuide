@@ -1,6 +1,5 @@
 package org.Cry_Legende.sHGuide;
 
-import me.clip.placeholderapi.PlaceholderAPI;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -113,7 +112,7 @@ final class Accueil {
                 return;
             }
             plugin.sound(p, "cadeau");
-            Resolver r = text -> PlaceholderAPI.setPlaceholders(p, text);
+            Resolver r = Placeholders.of(p);
             if (!t.dialogIf().isEmpty() && !t.dialog().isEmpty() && Condition.test(t.dialogIf(), r)) {
                 plugin.runCommands(p, t.dialog());
                 return;
@@ -148,7 +147,7 @@ final class Accueil {
             seconds++;
         }
         AccueilConfig c = plugin.settings().accueil();
-        LocalDate today = plugin.today();
+        LocalDate today = null;
         long now = System.currentTimeMillis();
         int barTicks = c.tutorial().barTicks();
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -169,6 +168,9 @@ final class Accueil {
             if (!second) {
                 continue;
             }
+            if (today == null) {
+                today = plugin.today();
+            }
             tickStay(p, s, c, today);
             Long until = tomorrowUntil.get(p.getUniqueId());
             if (until != null && until > now && c.enabled()) {
@@ -187,7 +189,7 @@ final class Accueil {
             return;
         }
         AccueilConfig.Stay st = c.stay();
-        Resolver r = text -> PlaceholderAPI.setPlaceholders(p, text);
+        Resolver r = Placeholders.of(p);
         boolean counts = st.countIf().isEmpty() || Condition.test(st.countIf(), r);
         if (counts) {
             s.state.staySeconds++;
@@ -240,7 +242,7 @@ final class Accueil {
             }
             return;
         }
-        Resolver r = text -> PlaceholderAPI.setPlaceholders(p, text);
+        Resolver r = Placeholders.of(p);
         begin(p, s, st, r);
         OptionalDouble raw = EtapeProgres.raw(st, r);
         if ((check || raw.isEmpty() || raw.getAsDouble() >= 1) && checkStep(p, s, c, st, r, now)) {

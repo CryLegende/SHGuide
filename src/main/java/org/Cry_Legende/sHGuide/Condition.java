@@ -1,6 +1,8 @@
 package org.Cry_Legende.sHGuide;
 
+import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -11,6 +13,11 @@ import java.util.regex.PatternSyntaxException;
 final class Condition {
 
     private static final String[] OPS = {" == ", " != ", " >= ", " <= ", " > ", " < ", " ~ "};
+    /** Une expression qui ne se compile pas ne trouve jamais rien. */
+    private static final Pattern NEVER = Pattern.compile("(?!)");
+    private static final int MAX_PATTERNS = 256;
+    /** Expressions des conditions « ~ », compilées une fois : celles de la config reviennent à chaque vérification de chaque joueur. */
+    private static final Map<String, Pattern> PATTERNS = new ConcurrentHashMap<>();
 
     private Condition() {
     }
@@ -27,6 +34,22 @@ final class Condition {
         return false;
     }
 
+    private static Pattern pattern(String regex) {
+        Pattern p = PATTERNS.get(regex);
+        if (p == null) {
+            try {
+                p = Pattern.compile(regex);
+            } catch (PatternSyntaxException e) {
+                p = NEVER;
+            }
+            if (PATTERNS.size() >= MAX_PATTERNS) {
+                PATTERNS.clear();
+            }
+            PATTERNS.put(regex, p);
+        }
+        return p;
+    }
+
     static boolean test(String expr, Resolver r) {
         if (expr == null) {
             return false;
@@ -39,11 +62,7 @@ final class Condition {
             String left = r.resolve(expr.substring(0, at)).trim();
             String right = expr.substring(at + op.length());
             if (op.equals(" ~ ")) {
-                try {
-                    return Pattern.compile(right.trim()).matcher(left).find();
-                } catch (PatternSyntaxException e) {
-                    return false;
-                }
+                return pattern(right.trim()).matcher(left).find();
             }
             right = r.resolve(right).trim();
             OptionalDouble a = Num.parse(left);

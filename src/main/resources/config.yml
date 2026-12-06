@@ -122,7 +122,7 @@ depart-apres-connexion-secondes: 30
 placeholders-lents:
   secondes: 30
   liste:
-    # additionne tous les types de blocs du jeu, 0,6 ms
+    # additionne tous les types de blocs du jeu (lu par SHGuide lui-même, 0,1 ms)
     - "%statistic_mine_block%"
 
 # Part de l'objectif d'une tâche à partir de laquelle elle devient « presque finie ».

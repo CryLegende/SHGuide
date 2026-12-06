@@ -1,6 +1,5 @@
 package org.Cry_Legende.sHGuide;
 
-import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -283,7 +282,7 @@ final class Fleche implements Listener {
 
     private void read(Player p, Arrow a, List<Source> sources, FlecheReglages r) {
         for (Source s : sources) {
-            String text = filled(p, s.target());
+            String text = Placeholders.resolve(p, s.target());
             if (text.isBlank()) {
                 continue;
             }
@@ -299,8 +298,8 @@ final class Fleche implements Listener {
             if (world == null) {
                 continue;
             }
-            String name = filled(p, s.name());
-            String over = filled(p, s.text());
+            String name = Placeholders.resolve(p, s.name());
+            String over = Placeholders.resolve(p, s.text());
             Target old = a == null ? null : a.other;
             if (old == null || old.points() != points || old.world() != world || !old.name().equals(name) || !old.text().equals(over)) {
                 set(p, new Target(world, points, name, over, s.arrived(), s.minDistance()), true);
@@ -316,15 +315,11 @@ final class Fleche implements Listener {
         }
         if (a != null && a.other != null) {
             Source s = a.source;
-            String end = s == null || !a.shown || a.tutorial != null || r.endTicks() == 0 ? "" : filled(p, s.end());
+            String end = s == null || !a.shown || a.tutorial != null || r.endTicks() == 0 ? "" : Placeholders.resolve(p, s.end());
             a.readText = "";
             a.farewell = end.isBlank() ? null : new Farewell(end, r.endTicks());
             set(p, null, true);
         }
-    }
-
-    private static String filled(Player p, String text) {
-        return text.indexOf('%') < 0 ? text : PlaceholderAPI.setPlaceholders(p, text);
     }
 
     /** « monde x y z » ; null si vide, monde inconnu ou nombres illisibles. */

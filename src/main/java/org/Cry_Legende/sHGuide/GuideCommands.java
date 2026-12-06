@@ -169,9 +169,7 @@ final class GuideCommands implements TabExecutor {
             return;
         }
         plugin.annonces().set(start.getAsLong(), rest.substring(0, bar).trim(), rest.substring(bar + 3).trim());
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            plugin.sessions().refresh(p);
-        }
+        plugin.sessions().refreshAllSoon();
         long minutes = Math.max(0, (start.getAsLong() - now.toInstant().toEpochMilli() + 59_999) / 60_000);
         plugin.messages().send(sender, "annonce-ok", "minutes", Long.toString(minutes));
     }

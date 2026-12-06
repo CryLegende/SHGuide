@@ -1,0 +1,99 @@
+package org.Cry_Legende.sHGuide;
+
+import me.clip.placeholderapi.PlaceholderAPI;
+import org.bukkit.Material;
+import org.bukkit.Statistic;
+import org.bukkit.entity.Player;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Lecture des placeholders d'un joueur : PlaceholderAPI, sauf deux raccourcis.
+ * <ul>
+ *   <li>Un texte sans % n'a rien à remplacer : PlaceholderAPI n'est pas appelé.</li>
+ *   <li>Les totaux de l'expansion « statistic » (mine_block, use_item, break_item, craft_item) sont additionnés ici : l'expansion
+ *   passe en revue tous les types du jeu et cherche chacun dans une liste de types refusés qui grandit, ce qui coûte 0,4 ms par
+ *   lecture et croît avec le carré du nombre de types. Le total est le même (mêmes types, même somme), en moitié moins de temps
+ *   et sans que l'expansion soit installée.</li>
+ * </ul>
+ * Utilisable de n'importe quel fil (flèche, placeholders lus par d'autres plugins).
+ */
+final class Placeholders {
+
+    private static final Map<String, Statistic> TOTALS = Map.of(
+            "%statistic_mine_block%", Statistic.MINE_BLOCK,
+            "%statistic_use_item%", Statistic.USE_ITEM,
+            "%statistic_break_item%", Statistic.BREAK_ITEM,
+            "%statistic_craft_item%", Statistic.CRAFT_ITEM);
+
+    /** Les types que chaque statistique sait compter, trouvés à la première lecture et gardés jusqu'à l'arrêt. */
+    private static final Map<Statistic, Material[]> COUNTED = new ConcurrentHashMap<>();
+
+    private Placeholders() {
+    }
+
+    /** Le lecteur d'un joueur. */
+    static Resolver of(Player p) {
+        return text -> resolve(p, text);
+    }
+
+    static String resolve(Player p, String text) {
+        if (text.indexOf('%') < 0) {
+            return text;
+        }
+        Statistic total = total(text);
+        if (total != null) {
+            try {
+                return Long.toString(sum(p, total));
+            } catch (RuntimeException e) {
+                // la statistique reste lisible par PlaceholderAPI
+            }
+        }
+        return PlaceholderAPI.setPlaceholders(p, text);
+    }
+
+    /** La statistique dont ce texte, tout entier, demande le total ; null pour tout autre texte. */
+    static Statistic total(String text) {
+        return text.length() < 30 && text.regionMatches(true, 0, "%statistic_", 0, 11) ? TOTALS.get(text.toLowerCase(Locale.ROOT)) : null;
+    }
+
+    private static long sum(Player p, Statistic stat) {
+        Material[] counted = COUNTED.get(stat);
+        if (counted == null) {
+            counted = find(p, stat);
+            COUNTED.put(stat, counted);
+        }
+        long total = 0;
+        for (Material m : counted) {
+            total += p.getStatistic(stat, m);
+        }
+        return total;
+    }
+
+    /**
+     * Les types d'objets ou de blocs (selon la statistique) pour lesquels le jeu a une statistique : ceux que l'expansion
+     * additionne, c'est-à-dire tous sauf les anciens noms.
+     */
+    private static Material[] find(Player p, Statistic stat) {
+        boolean blocks = stat.getType() == Statistic.Type.BLOCK;
+        List<Material> out = new ArrayList<>();
+        for (Material m : Material.values()) {
+            String name = m.name();
+            if (name.startsWith("LEGACY_") || (blocks ? !m.isBlock() : !m.isItem())
+                    || stat == Statistic.MINE_BLOCK && (name.equals("GRASS") || name.equals("SOIL"))) {
+                continue;
+            }
+            try {
+                p.getStatistic(stat, m);
+                out.add(m);
+            } catch (IllegalArgumentException e) {
+                // ce type n'a pas cette statistique
+            }
+        }
+        return out.toArray(new Material[0]);
+    }
+}

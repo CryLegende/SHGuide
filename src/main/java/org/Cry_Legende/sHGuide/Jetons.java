@@ -1,6 +1,5 @@
 package org.Cry_Legende.sHGuide;
 
-import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.entity.Player;
 
 import java.time.Duration;
@@ -30,7 +29,7 @@ final class Jetons {
         Map<String, String> k = new HashMap<>();
         Map<String, Double> parts = new HashMap<>();
         Map<String, List<String>> blocks = new HashMap<>();
-        Resolver papi = text -> PlaceholderAPI.setPlaceholders(p, text);
+        Resolver papi = Placeholders.of(p);
 
         k.put("joueur", p.getName());
         k.put("jour", DAYS.get(today.getDayOfWeek().getValue() - 1));

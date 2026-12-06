@@ -90,6 +90,20 @@ record Nouveautes(List<Entree> all) {
                 && (first == null || n.date().isAfter(first)) && !s.newsRead.contains(n.id())).toList();
     }
 
+    /** Combien le joueur n'en a pas encore vues (même compte que unread, sans construire la liste). */
+    int unreadCount(PlayerState s, LocalDate today, int recentDays) {
+        LocalDate first = s.firstDay == null ? null : LocalDate.parse(s.firstDay);
+        LocalDate oldest = today.minusDays(recentDays);
+        int n = 0;
+        for (Entree e : all) {
+            if (!e.date().isAfter(today) && e.date().isAfter(oldest) && (first == null || e.date().isAfter(first))
+                    && !s.newsRead.contains(e.id())) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     /** Celles sorties après « lastSeen » (dialogue de retour) ; aucune si la dernière venue n'est pas connue. */
     List<Entree> since(String lastSeen, LocalDate today) {
         if (lastSeen == null) {

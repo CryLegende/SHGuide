@@ -55,11 +55,9 @@ final class Objectives {
             Resolver best = null;
             String bestKey = null;
             for (int i = d.loopFrom(); i <= d.loopTo(); i++) {
-                Map<String, String> tk = new HashMap<>(tokens);
-                if (d.loop()) {
-                    tk.put("i", Integer.toString(i));
-                }
-                Resolver withTokens = text -> r.resolve(Tokens.apply(text, tk));
+                String loopKey = d.loop() ? "i" : null;
+                String loopValue = d.loop() ? Integer.toString(i) : null;
+                Resolver withTokens = text -> r.resolve(Tokens.apply(text, tokens, loopKey, loopValue));
                 if (!matches(d, withTokens)) {
                     continue;
                 }

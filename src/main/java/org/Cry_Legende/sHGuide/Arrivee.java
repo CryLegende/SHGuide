@@ -54,6 +54,11 @@ final class Arrivee implements Listener {
         if (!c.enabled() || a == null || !p.getWorld().getName().equals(a.world())) {
             return;
         }
+        // l'état du joueur n'est touché que par le fil principal (l'événement peut venir du fil d'un monde)
+        plugin.onMain(() -> arrived(p, a));
+    }
+
+    private void arrived(Player p, AccueilConfig.Arrival a) {
         Sessions.Session s = plugin.sessions().get(p.getUniqueId());
         if (s == null || s.state.firstDay == null || s.state.arrived) {
             return;

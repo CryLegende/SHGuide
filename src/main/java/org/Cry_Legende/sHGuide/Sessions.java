@@ -1,7 +1,5 @@
 package org.Cry_Legende.sHGuide;
 
-import com.google.gson.Gson;
-import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -12,6 +10,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.time.LocalDate;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,9 +25,10 @@ import java.util.logging.Level;
 /** Joueurs connectés : chargement, vérification régulière, retours visibles (messages, sons) et sauvegardes. */
 final class Sessions implements Listener {
 
-    private static final Gson GSON = new Gson();
     private static final long SAVE_EVERY_MILLIS = 60_000;
     private static final long RECENT_MILLIS = 1_000;
+    /** Joueurs vérifiés par tick après une annonce : 200 joueurs sont à jour en une seconde, sans tous les vérifier dans le même tick. */
+    private static final int CATCH_UP_PER_TICK = 10;
 
     static final class Session {
         PlayerState state;
@@ -55,6 +55,8 @@ final class Sessions implements Listener {
     /** Dernière venue gardée par le serveur, lue avant que la connexion ne la remplace. */
     private final Map<UUID, Long> serverLastSeen = new ConcurrentHashMap<>();
     private final ExecutorService io = Executors.newSingleThreadExecutor(r -> new Thread(r, "SHGuide-SQL"));
+    /** Joueurs à vérifier tout de suite (une annonce vient de changer l'objectif de tous), quelques-uns par tick. */
+    private final ArrayDeque<UUID> catchUp = new ArrayDeque<>();
     private int cursor;
     private int ticks;
     private double due;
@@ -137,6 +139,12 @@ final class Sessions implements Listener {
      * « verification-par-tick » joueurs (au-delà, chacun attend son tour).
      */
     void tick() {
+        for (int n = 0; n < CATCH_UP_PER_TICK && !catchUp.isEmpty(); n++) {
+            Player p = Bukkit.getPlayer(catchUp.poll());
+            if (p != null) {
+                refresh(p);
+            }
+        }
         int count = Bukkit.getOnlinePlayers().size();
         if (count > 0) {
             due = Math.min(plugin.settings().checkPerTick(), due + count / (20.0 * plugin.settings().checkSeconds()));
@@ -160,6 +168,14 @@ final class Sessions implements Listener {
         }
     }
 
+    /** Tous les joueurs connectés sont vérifiés dans les ticks qui viennent (l'annonce d'un event change leur objectif). */
+    void refreshAllSoon() {
+        catchUp.clear();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            catchUp.add(p.getUniqueId());
+        }
+    }
+
     /** Met à jour le programme et l'objectif du joueur maintenant ; null si son guide n'est pas chargé. */
     Programme.Tick refresh(Player p) {
         return refresh(p, false);
@@ -173,7 +189,7 @@ final class Sessions implements Listener {
         }
         Settings cfg = plugin.settings();
         Messages m = plugin.messages();
-        Resolver r = s.reader.with(text -> PlaceholderAPI.setPlaceholders(p, text), cfg.slowPlaceholders(), now);
+        Resolver r = s.reader.with(Placeholders.of(p), cfg.slowPlaceholders(), now);
         LocalDate today = plugin.today();
         boolean canBaseline = System.currentTimeMillis() - s.joinedAt >= cfg.joinDelaySeconds() * 1000L;
         int giftsBefore = s.state.pending.size();
@@ -234,7 +250,7 @@ final class Sessions implements Listener {
         Messages m = plugin.messages();
         LocalDate today = plugin.today();
         s.shortObjective = s.objective == null ? m.text("objectif.aucun") : s.objective.shortText(cfg.objectiveMax());
-        s.unread = plugin.nouveautes().unread(s.state, today, cfg.newsRecentDays()).size();
+        s.unread = plugin.nouveautes().unreadCount(s.state, today, cfg.newsRecentDays());
         if (s.last == null) {
             return;
         }
@@ -276,7 +292,7 @@ final class Sessions implements Listener {
         Objectives.Choice o = s.objective;
         tk.put("objectif", o == null ? plugin.messages().text("objectif.aucun") : o.todo().isEmpty() ? o.text() : o.todo());
         return Texte.lines(plugin.messages().lines("retour.lignes"), new Texte.Contexte(tk, Map.of(),
-                Map.of("nouveautes_liste", list), text -> PlaceholderAPI.setPlaceholders(p, text), plugin.menus().bar()));
+                Map.of("nouveautes_liste", list), Placeholders.of(p), plugin.menus().bar()));
     }
 
     /** Écrit l'état du joueur sans attendre (cadeaux retirés : un arrêt brutal ne les redonne pas). */
@@ -294,16 +310,17 @@ final class Sessions implements Listener {
         }
     }
 
-    /** Copie l'état (le fil principal continue de le modifier) et l'écrit hors du fil principal, dans l'ordre. */
+    /** Photographie l'état en JSON (le fil principal continue de le modifier) et l'écrit hors du fil principal, dans l'ordre. */
     private void save(UUID id, Session s) {
         s.dirty = false;
         s.lastSave = System.currentTimeMillis();
-        PlayerState copy = GSON.fromJson(GSON.toJson(s.state), PlayerState.class).normalize();
+        String name = s.state.name;
+        String json = GuideStore.toJson(s.state);
         io.execute(() -> {
             try {
-                plugin.store().save(id, copy);
+                plugin.store().save(id, name, json);
             } catch (Exception ex) {
-                plugin.getLogger().log(Level.WARNING, "Sauvegarde du guide de " + copy.name + " impossible", ex);
+                plugin.getLogger().log(Level.WARNING, "Sauvegarde du guide de " + name + " impossible", ex);
             }
         });
     }

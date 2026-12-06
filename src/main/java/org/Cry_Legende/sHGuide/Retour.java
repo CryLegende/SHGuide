@@ -1,6 +1,5 @@
 package org.Cry_Legende.sHGuide;
 
-import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -65,7 +64,7 @@ final class Retour {
 
     /** Le dialogue de retour, ou les lignes du chat quand il n'est pas possible. */
     private void show(Player p, Sessions.Session s, Settings cfg) {
-        Resolver r = text -> PlaceholderAPI.setPlaceholders(p, text);
+        Resolver r = Placeholders.of(p);
         if (!cfg.dialogCondition().isEmpty() && Condition.test(cfg.dialogCondition(), r)) {
             plugin.runCommands(p, cfg.dialogCommands());
             return;

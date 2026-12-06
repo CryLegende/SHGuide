@@ -3,7 +3,6 @@ package org.Cry_Legende.sHGuide;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 
-import java.time.LocalDate;
 import java.util.Locale;
 
 /** %shguide_*% : lit seulement ce que la dernière vérification du joueur a calculé. */
@@ -44,7 +43,6 @@ final class GuideExpansion extends PlaceholderExpansion {
         if (s == null || s.last == null) {
             return "";
         }
-        LocalDate today = plugin.today();
         String key = params.toLowerCase(Locale.ROOT);
         switch (key) {
             case "objectif":
@@ -63,11 +61,11 @@ final class GuideExpansion extends PlaceholderExpansion {
             case "programme_total":
                 return Integer.toString(s.last.tasks().size());
             case "serie":
-                return Integer.toString(Streak.display(s.state, today));
+                return Integer.toString(Streak.display(s.state, plugin.today()));
             case "record":
                 return Integer.toString(s.state.best);
             case "joker":
-                return Streak.jokerAvailable(s.state, today) ? "oui" : "non";
+                return Streak.jokerAvailable(s.state, plugin.today()) ? "oui" : "non";
             case "recompense_prete":
                 return s.state.pending.isEmpty() ? "non" : "oui";
             case "cadeaux":
@@ -86,7 +84,7 @@ final class GuideExpansion extends PlaceholderExpansion {
                 return player instanceof org.bukkit.entity.Player p ? String.join("\n", plugin.sessions().returnText(p, s)) : "";
             case "accueil_temps": {
                 AccueilConfig ac = plugin.settings().accueil();
-                return Accueil.stayActive(s.state, ac, today)
+                return Accueil.stayActive(s.state, ac, plugin.today())
                         ? Accueil.clock(ac.stay().minutes() * 60 - s.state.staySeconds) : "";
             }
             case "tutoriel":
@@ -103,7 +101,7 @@ final class GuideExpansion extends PlaceholderExpansion {
                 return st == null ? "" : st.text();
             }
             case "menu_vu":
-                return today.toString().equals(s.state.alertSeen) ? "oui" : "non";
+                return plugin.today().toString().equals(s.state.alertSeen) ? "oui" : "non";
             case "nouveau":
                 return s.state.firstDay != null ? "oui" : "non";
             default:

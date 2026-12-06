@@ -1,6 +1,5 @@
 package org.Cry_Legende.sHGuide;
 
-import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.entity.Player;
 
 import java.time.LocalDate;
@@ -85,7 +84,7 @@ final class Moments {
         }
         List<String> ready;
         try {
-            ready = expand(commands, tokens, text -> PlaceholderAPI.setPlaceholders(p, text));
+            ready = expand(commands, tokens, text -> Placeholders.resolve(p, text));
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.SEVERE, what + " : commandes illisibles pour " + p.getName(), e);
             return;
