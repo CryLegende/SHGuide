@@ -534,7 +534,7 @@ moments:
 #     # Cadeau de fin, écrit dans l'écran des premiers pas, et commandes lancées à la fin.
 #     fin-texte: "1 LuckyBlock Jaune"
 #     fin:
-#       - "[console] ntdluckyblock give {joueur} YELLOW 1"
+#       - "[console] luckyblock give {joueur} YELLOW 1"
 #       - '[console] title {joueur} times 10 60 20'
 #       - '[console] title {joueur} subtitle {"text":"Votre aventure commence","color":"gray"}'
 #       - '[console] title {joueur} title {"text":"Tutoriel terminé !","color":"#5CFFB0","bold":true}'
