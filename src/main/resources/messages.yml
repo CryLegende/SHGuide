@@ -50,8 +50,16 @@ chat:
   tutoriel-gain: " Vous gagnez &a{texte}&7."
   tutoriel-suivante: "&7&l« &e&lJake &8&l» &7Étape suivante, &e{texte}&7."
   tutoriel-fini: "&7&l« &a&lJake &8&l» &7Tutoriel terminé, bravo ! Vos tâches du jour vous attendent dans &a/jake&7."
-  fleche-on: "&7&l« &a&lJake &8&l» &7Flèche du tutoriel &aaffichée&7."
-  fleche-off: "&7&l« &e&lJake &8&l» &7Flèche du tutoriel &ecachée&7."
+  fleche-on: "&7&l« &a&lJake &8&l» &7Flèche vers votre objectif &aaffichée&7."
+  fleche-off: "&7&l« &e&lJake &8&l» &7Flèche vers votre objectif &ecachée&7."
+  # Poser une question à Jake (config.yml, question). La fenêtre est plus bas, dans « question ».
+  question-fermee: "&7&l« &c&lJake &8&l» &7Je ne prends pas de questions en ce moment."
+  # Pour un jeu trop ancien, sans fenêtre : la question s'écrit dans le chat. {annuler} : question.mot-annuler
+  question-chat: "&7&l« &e&lJake &8&l» &7Écrivez votre question dans le chat, vous seul la verrez. Tapez &e{annuler} &7pour renoncer."
+  question-annulee: "&7&l« &e&lJake &8&l» &7Question annulée."
+  # /shguide newcomers (le menu est plus bas, dans « nouveaux »)
+  nouveaux-aucun: "&7&l« &e&lSHGuide &8&l» &7Aucun nouveau joueur ces {jours} derniers jours."
+  nouveaux-erreur: "&7&l« &c&lSHGuide &8&l» &7Lecture impossible, la console dit pourquoi."
   info:
     - "&7&l« &e&lSHGuide &8&l» &e{joueur} &7jour {jour}, palier {palier}, tâches {faites}/{total}"
     - "&7Série {serie} (record {record}), joker {joker}, dernière venue {venue}, à prendre {attente}"
@@ -130,6 +138,79 @@ retour:
   bouton: "&e&l[Ouvrir le menu de Jake]"
   bouton-nouveautes: "&e&l[Voir les nouveautés]"
   bouton-cadeau: "&a&l[Récupérer mon cadeau]"
+
+# Fenêtre où le joueur pose sa question à Jake (config.yml, question) ; {joueur} = son pseudo
+question:
+  titre:
+    - "&7&l« &e&lSkyHand &8&l»"
+    - "&fPosez votre question à Jake."
+  texte:
+    - "&7Par exemple : comment agrandir mon île ?"
+    - "&7Jake répond dans le chat, à vous seul. L'équipe du serveur peut relire votre question."
+  champ: "&7Votre question"
+  envoyer: "&aEnvoyer"
+  annuler: "&cAnnuler"
+  # Mot à taper dans le chat pour renoncer (jeu trop ancien pour la fenêtre)
+  mot-annuler: "annuler"
+
+# Écran du staff « /shguide newcomers » : où s'arrêtent les nouveaux joueurs
+nouveaux:
+  titre: "&8&lJake &8| Nouveaux joueurs"
+  # {jours} {total} {finis} {finis_pct} {en_cours} {revenus} {revenables} (arrivés avant aujourd'hui) {revenus_pct}
+  resume:
+    nom: "&eNouveaux joueurs"
+    lore:
+      - ""
+      - "&8&l« &7Ceux des {jours} derniers jours, et l'étape"
+      - "&7du tutoriel où ils se sont arrêtés. &8&l»"
+      - ""
+      - " &e• &f{total|nouveau joueur|nouveaux joueurs}"
+      - " &a• &f{finis} &7ont fini le tutoriel, &f{finis_pct} %"
+      - " &b• &f{revenus} &7revenus un autre jour, &f{revenus_pct} %"
+      - "    &7des {revenables} arrivés avant aujourd'hui"
+      - "[si {en_cours} >= 1]  &e• &f{en_cours} &7en train de le faire"
+  # {numero} {texte} {faite} {faite_pct} {arretes} {arretes_pct} {courts} (moins d'une minute de jeu, sans compter l'AFK)
+  # {revenus} (revenus un autre jour sans faire l'étape) ; {pseudos}, seul sur sa ligne : les derniers arrêtés ici
+  etape:
+    nom: "&b{numero}. {texte}"
+    lore:
+      - ""
+      - " &c• &f{arretes|joueur arrêté|joueurs arrêtés} &7ici, &f{arretes_pct} %"
+      - "[si {courts} >= 1]     &7dont &f{courts} &7après moins d'une minute"
+      - "[si {revenus} >= 1]     &7dont &f{revenus|revenu|revenus} &7un autre jour"
+      - " &a• &f{faite} &7ont fait l'étape, &f{faite_pct} %"
+      - ""
+      - "[si {arretes} >= 1] &7Les derniers"
+      - "{pseudos}"
+  # L'étape où le plus de joueurs se sont arrêtés
+  pire:
+    nom: "&c&l{numero}. {texte}"
+    lore:
+      - ""
+      - "&8&l« &cC'est l'étape qui perd le plus de monde. &8&l»"
+      - ""
+      - " &c• &f{arretes|joueur arrêté|joueurs arrêtés} &7ici, &f{arretes_pct} %"
+      - "[si {courts} >= 1]     &7dont &f{courts} &7après moins d'une minute"
+      - "[si {revenus} >= 1]     &7dont &f{revenus|revenu|revenus} &7un autre jour"
+      - " &a• &f{faite} &7ont fait l'étape, &f{faite_pct} %"
+      - ""
+      - "[si {arretes} >= 1] &7Les derniers"
+      - "{pseudos}"
+  fini:
+    nom: "&aTutoriel fini"
+    lore:
+      - ""
+      - " &a• &f{finis|joueur|joueurs} &7sur {total}, &f{finis_pct} %"
+  # Une ligne de {pseudos}
+  pseudo: "  &8▪ &f{joueur}"
+  # La même chose écrite dans la console
+  console:
+    resume:
+      - "&7&l« &e&lSHGuide &8&l» &e{total|nouveau joueur|nouveaux joueurs} &7ces {jours} derniers jours, {finis} ont fini le tutoriel ({finis_pct} %), {en_cours} le font en ce moment"
+      - "&7Revenus un autre jour : {revenus} des {revenables} arrivés avant aujourd'hui ({revenus_pct} %)"
+    etape:
+      - "&7{numero}. {texte} : &c{arretes} &7arrêtés ici ({arretes_pct} %), {courts} après moins d'une minute, étape faite par &a{faite} &7({faite_pct} %)"
+      - "[si {pire} == oui] &c   C'est l'étape qui perd le plus de monde."
 
 # Accueil des nouveaux joueurs : barres du haut de l'écran et texte de la flèche
 accueil:

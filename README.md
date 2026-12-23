@@ -24,7 +24,8 @@ accueil ─┬─ objectif du moment (un clic y emmène)
          ├─ recompenses     cadeau du jour, série, paliers, cadeaux des nouveaux joueurs
          ├─ nouveautes      ce qui a changé, signalé tant que le joueur ne l'a pas vu
          ├─ premiers-pas    les étapes du tutoriel (nouveaux joueurs)
-         └─ aide            « Comment faire ? »
+         ├─ aide            « Comment faire ? »
+         └─ poser ma question   une fenêtre où écrire à Jake, qui répond en privé
 ```
 
 Chaque écran s'ouvre aussi directement (`/guide taches`, `/guide recompenses`…), depuis le chat, un dialogue ou un autre menu. Les écrans, leurs cases, leurs textes et leurs clics sont tous dans `menus.yml`.
@@ -44,6 +45,9 @@ Utilisé sur : **Opale**.
 | Liens | Un bouton lance une commande, une commande ouvre un écran, et le Retour d'un menu ouvert par Jake ramène à l'écran d'où vient le joueur (`/guide retour <commande>`). Les messages du chat se cliquent (`clics` de `messages.yml`). |
 | Retour guidé | Après `retour.jours` jours d'absence, un dialogue (ou le chat pour les anciennes versions) donne le cadeau qui attend, les nouveautés sorties depuis la dernière venue et l'objectif du moment (`retour.lignes` de `messages.yml`, `%shguide_retour%`). |
 | Pendant votre absence | À la connexion, un seul bloc de chat (section `absence` de `config.yml`) dit ce qui s'est passé sans le joueur : ventes, argent reçu, cadeaux… Chaque ligne est un texte libre avec les placeholders d'autres plugins ; une ligne dont les placeholders sont vides, ou d'un plugin absent, n'est pas affichée, et rien ne s'affiche si aucune n'a rien à dire. Les lignes sont lues à partir de `delai-ticks` après la connexion, puis relues tant qu'elles sont vides, jusqu'à `limite-ticks`. Une commande écrite entre crochets dans une ligne (`[/hdv]`) se clique ; ce qu'apportent les placeholders ne se clique jamais. Un joueur qui a droit au retour guidé lit ces lignes dedans (`{absence_liste}` dans `retour.lignes`) et pas une deuxième fois. |
+| Poser une question | Le bouton « Poser ma question » (action `[question]` de `menus.yml`, sur l'accueil et l'écran d'aide, ou `/guide question`) ouvre une fenêtre où le joueur écrit ; un jeu trop ancien pour les fenêtres passe par le chat, qui ne montre rien aux autres. Le guide ne répond pas lui-même : il lance `question.commande` avec `{question}`, et le plugin qui prend cette commande répond au joueur (sur SkyHand, SHGuard). Le texte du joueur est toujours un argument, jamais une commande. Tant qu'une condition de `question.si` est fausse (par exemple `%shguard_question% == oui`), le jeton `{question}` vaut « non » et le bouton disparaît. |
+| Flèche vers l'objectif | Un objectif peut dire où il se passe (`lieux`, la première entrée dont les conditions sont vraies) : la flèche du tutoriel y mène quand le joueur est dans le même monde et à moins de `fleche-objectif.distance-max` blocs. Une cible de `fleches` et l'étape du tutoriel passent avant, il n'y a jamais deux flèches. `/guide fleche`, ou l'interrupteur de l'accueil montré quand l'objectif a un lieu, la coupe. |
+| Où s'arrêtent les nouveaux | `/shguide newcomers [jours]` montre au staff, pour les 7 derniers jours (60 au plus), combien de nouveaux joueurs sont venus, combien ont fini le tutoriel, combien sont revenus un autre jour, et à chaque étape combien l'ont faite et combien s'y sont arrêtés, dont ceux partis après moins d'une minute de jeu. L'étape qui perd le plus de monde brille en rouge. Un joueur connecté n'est compté arrêté nulle part. Tout vient de la table du guide, lue hors du fil principal ; la console reçoit la même chose en texte. |
 | Barre d'event | Un event annoncé par `/shguide annonce` (par exemple dans les commandes de rappel du bot des évènements : `shguide annonce {heure} {nom} \| events`) affiche à tout le serveur une barre violette avec son compte à rebours, `annonce-barre.minutes-avant` minutes avant son début. |
 | Moments | À chaque moment du guide (tâche faite, cadeau pris, étape du tutoriel…), une liste de commandes de `moments` est lancée pour le joueur concerné, voir [Moments](#moments). |
 | Accueil des nouveaux | Pour un joueur dont la toute première connexion a lieu avec le guide (section `accueil`), voir le tableau ci-dessous. |
@@ -58,7 +62,7 @@ L'accueil ne concerne que les nouveaux joueurs, les anciens ne voient rien de to
 | Arrivée (`accueil.arrivee`) | À sa première entrée dans le monde des îles le premier jour, le joueur est envoyé `hauteur` blocs plus haut, assis, et redescend à `vitesse-descente` blocs par seconde sous un grand titre, avec des commandes à des ticks précis. Avec `titre-seul`, les titres des autres plugins ne s'affichent pas jusqu'à la fin de la descente (demande packetevents). |
 | Flèche (`accueil.fleche`) | Une flèche (item display) à `devant` blocs du joueur, du côté de la cible, vers le haut ou le bas quand la cible est surtout au-dessus ou au-dessous, et la distance au-dessus (▲ ou ▼ quand elle est nettement plus haute ou plus basse), montrées à lui seul, tant que l'étape en cours a une `cible`. Elle est fixe dans le monde : tourner la tête, sauter ou se baisser ne la bouge pas, et un élan donné par le serveur (double saut) est compté dès son départ, elle n'est donc jamais rattrapée. Un mur la rapproche du joueur, une marche la relève. Rien n'est envoyé tant qu'elle ne change pas. `/guide fleche` la coupe ou la remet. |
 
-La flèche sert aussi en dehors de l'accueil, à tous les joueurs : chaque entrée de la section `fleches` donne une `cible` (`monde x y z`, ou un placeholder qui le donne) et un `nom` ou un `texte`. Une cible de plusieurs points (`monde x y z x y z …`) est un chemin : la flèche avance dessus avec le joueur et montre toujours un endroit devant lui, sans se retourner quand il dépasse un point. `fin` est le texte laissé un moment quand la cible disparaît, pendant que la flèche s'efface. La première cible lisible passe avant celle du tutoriel : un joueur n'a jamais deux flèches. Le mouvement, l'inclinaison et les envois se règlent dans `accueil.fleche.reglages`.
+La flèche sert aussi en dehors de l'accueil, à tous les joueurs, vers le lieu de l'objectif du moment (tableau du haut) et vers d'autres cibles : chaque entrée de la section `fleches` donne une `cible` (`monde x y z`, ou un placeholder qui le donne) et un `nom` ou un `texte`. Une cible de plusieurs points (`monde x y z x y z …`) est un chemin : la flèche avance dessus avec le joueur et montre toujours un endroit devant lui, sans se retourner quand il dépasse un point. `fin` est le texte laissé un moment quand la cible disparaît, pendant que la flèche s'efface. La première cible lisible passe avant celle du tutoriel : un joueur n'a jamais deux flèches. Le mouvement, l'inclinaison et les envois se règlent dans `accueil.fleche.reglages`.
 
 Le plugin ne connaît aucun autre plugin : tout passe par des placeholders PlaceholderAPI et des commandes écrits dans `config.yml`. Les joueurs sont vérifiés un par un, chacun une fois par `verification-secondes`, et les placeholders du guide lisent seulement le dernier calcul. Une tâche faite n'est plus relue jusqu'à minuit, et les placeholders coûteux (`placeholders-lents`) sont lus moins souvent. Les quatre totaux de l'expansion `statistic` (`%statistic_mine_block%`, `%statistic_use_item%`, `%statistic_break_item%`, `%statistic_craft_item%`) sont additionnés par le guide lui-même : même total, lu beaucoup plus vite, et sans que l'expansion soit installée. Un total sert encore pendant `placeholders-lents.totaux-secondes` secondes (5 par défaut) pour le même joueur, et il est oublié à son départ.
 
@@ -124,9 +128,11 @@ Le guide garde l'état des joueurs dans une base MariaDB (table `shguide_joueurs
 | `/guide [écran]` | — | Accueil de Jake, ou un de ses écrans (`taches`, `recompenses`, `nouveautes`, `aide`, `premiers-pas`, accents facultatifs) | `shguide.use` |
 | `/guide retour [commande]` | — | Bouton Retour d'un menu que Jake peut ouvrir : revient à l'écran de Jake d'où vient le joueur, sinon lance la commande | `shguide.use` |
 | `/guide aller` | — | Lance le clic de l'objectif du moment | `shguide.use` |
-| `/guide fleche` | — | Coupe ou remet la flèche du tutoriel | `shguide.use` |
+| `/guide fleche` | — | Coupe ou remet la flèche (tutoriel, objectif du moment) | `shguide.use` |
+| `/guide question` | — | Pose une question à Jake, quand la section `question` est réglée | `shguide.use` |
 | `/shguide reload` | — | Recharge les quatre fichiers ; si l'un est invalide, rien ne change et le message donne le fichier et la clé. Au démarrage, une nouveauté illisible est laissée de côté et un `menus.yml` illisible est remplacé par celui du jar : le guide marche, la console le dit | `shguide.admin.reload` |
 | `/shguide info <joueur>` | — | Programme, série et dates d'un joueur | `shguide.admin.info` |
+| `/shguide newcomers [jours]` | `nouveaux` | Où s'arrêtent les nouveaux joueurs dans le tutoriel, sur 7 jours si rien n'est précisé | `shguide.admin.newcomers` |
 | `/shguide annonce <minutes\|HH:MM> <texte> \| <commande>` | — | Event qui commence dans `<minutes>` ou à `HH:MM` : il devient l'objectif du moment de tout le serveur `annonce-avant-minutes` avant son début, et sa barre de compte à rebours s'affiche `annonce-barre.minutes-avant` avant. L'annoncer plusieurs fois remplace l'annonce. | `shguide.admin.annonce` |
 | `/shguide set <joueur> <serie\|jour\|derniere-venue\|dernier-complet\|premier-jour> <valeur>` | — | Corrige un joueur (dates au format 2026-11-23, `aucun` efface `dernier-complet` et `premier-jour`) | `shguide.admin.set` |
 | `/shguide accueil <joueur> <nouveau\|fin\|arrivee>` | — | Refait du joueur un nouveau joueur (cadeaux, tutoriel et arrivée remis à zéro), finit son tutoriel, ou rejoue son arrivée là où il est | `shguide.admin.accueil` |
@@ -142,6 +148,7 @@ Le guide garde l'état des joueurs dans une base MariaDB (table `shguide_joueurs
 | `shguide.admin` | Toutes les sous-commandes de `/shguide`. | `op` |
 | `shguide.admin.reload` | Recharger les quatre fichiers de configuration. | `op` |
 | `shguide.admin.info` | Voir l'état du guide d'un joueur. | `op` |
+| `shguide.admin.newcomers` | Voir où s'arrêtent les nouveaux joueurs dans le tutoriel. | `op` |
 | `shguide.admin.annonce` | Annoncer un event qui commence bientôt. | `op` |
 | `shguide.admin.set` | Corriger la série ou les dates d'un joueur. | `op` |
 | `shguide.admin.reset` | Remettre à zéro le guide d'un joueur. | `op` |
@@ -153,7 +160,7 @@ Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'
 
 <pre>
 plugins/SHGuide/
-├── <a href="src/main/resources/config.yml">config.yml</a>       base de données, tâches, récompenses, série, objectifs, retour, sons, moments, exemple d'accueil (commenté)
+├── <a href="src/main/resources/config.yml">config.yml</a>       base de données, tâches, récompenses, série, objectifs et leurs lieux, question à Jake, retour, sons, moments, exemple d'accueil (commenté)
 ├── <a href="src/main/resources/menus.yml">menus.yml</a>        les écrans de Jake : cases, icônes, textes, conditions, clics
 ├── <a href="src/main/resources/nouveautes.yml">nouveautes.yml</a>   une entrée par nouveauté
 └── <a href="src/main/resources/messages.yml">messages.yml</a>     messages du chat, objectif, scoreboard, alerte, retour

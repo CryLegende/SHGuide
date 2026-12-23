@@ -10,6 +10,7 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -49,6 +50,8 @@ public final class SHGuide extends JavaPlugin {
     private AnnonceBarre annonceBarre;
     private Absence absence;
     private Origine origine;
+    private Question question;
+    private NewcomersView newcomers;
     private final Annonces annonces = new Annonces();
     private final Moments moments = new Moments(this);
     private GuideExpansion expansion;
@@ -95,11 +98,15 @@ public final class SHGuide extends JavaPlugin {
         annonceBarre = new AnnonceBarre(this);
         absence = new Absence(this);
         origine = new Origine(this);
+        question = new Question(this);
+        newcomers = new NewcomersView(this);
         getServer().getPluginManager().registerEvents(sessions, this);
         getServer().getPluginManager().registerEvents(new GuideMenu.Listener(this), this);
         getServer().getPluginManager().registerEvents(origine, this);
         getServer().getPluginManager().registerEvents(arrivee, this);
         getServer().getPluginManager().registerEvents(fleche, this);
+        getServer().getPluginManager().registerEvents(question, this);
+        getServer().getPluginManager().registerEvents(newcomers, this);
         GuideCommands commands = new GuideCommands(this);
         for (String name : List.of("guide", "shguide")) {
             PluginCommand command = getCommand(name);
@@ -121,9 +128,13 @@ public final class SHGuide extends JavaPlugin {
     public void onDisable() {
         // les écrans ouverts ne répondraient plus aux clics
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (GuideMenu.isOurs(p.getOpenInventory().getTopInventory())) {
+            Inventory top = p.getOpenInventory().getTopInventory();
+            if (GuideMenu.isOurs(top) || NewcomersView.isOurs(top)) {
                 p.closeInventory();
             }
+        }
+        if (question != null) {
+            question.close();
         }
         if (expansion != null) {
             expansion.unregister();
@@ -158,6 +169,7 @@ public final class SHGuide extends JavaPlugin {
             return false;
         }
         use(next);
+        question.reloaded();
         Icons.clear();
         messages().send(sender, "reload-ok");
         return true;
@@ -297,10 +309,11 @@ public final class SHGuide extends JavaPlugin {
         }
     }
 
-    /** Les zones ont assez de cases pour les tâches d'un jour et les paliers de la série. */
+    /** Les zones ont assez de cases pour les tâches d'un jour, les paliers de la série et les étapes du tutoriel. */
     private static List<String> missingSlots(Settings s, MenusConfig menus) {
         List<String> errors = new ArrayList<>();
-        Map<String, Integer> needed = Map.of("taches", s.tasks().size() + (s.rotating().isEmpty() ? 0 : 1), "paliers", s.stepDays().size());
+        Map<String, Integer> needed = Map.of("taches", s.tasks().size() + (s.rotating().isEmpty() ? 0 : 1), "paliers", s.stepDays().size(),
+                "etapes", s.accueil().tutorial().steps().size());
         for (MenusConfig.Ecran e : menus.screens().values()) {
             needed.forEach((type, count) -> {
                 MenusConfig.Zone z = e.zones().get(type);
@@ -312,8 +325,11 @@ public final class SHGuide extends JavaPlugin {
         return errors;
     }
 
-    /** Coupe ou remet la flèche du tutoriel. */
-    /** @return vrai si la flèche est maintenant coupée, faux si elle est remise, null si le joueur n'est pas encore chargé */
+    /**
+     * Coupe ou remet la flèche (tutoriel et objectif du moment).
+     *
+     * @return vrai si la flèche est maintenant coupée, faux si elle est remise, null si le joueur n'est pas encore chargé
+     */
     Boolean toggleArrow(Player p) {
         Sessions.Session s = sessions.get(p.getUniqueId());
         if (s == null) {
@@ -325,8 +341,14 @@ public final class SHGuide extends JavaPlugin {
         if (s.state.arrowOff) {
             fleche.setTarget(p, null, "");
         }
+        pointToObjective(p, s);
         messages().send(p, s.state.arrowOff ? "fleche-off" : "fleche-on");
         return s.state.arrowOff;
+    }
+
+    /** La flèche mène au lieu de l'objectif du moment, s'il en a un et si le joueur ne l'a pas coupée. */
+    void pointToObjective(Player p, Sessions.Session s) {
+        fleche.setGoal(p, s.state.arrowOff || s.objective == null ? null : s.objective.place());
     }
 
     Settings settings() {
@@ -363,6 +385,14 @@ public final class SHGuide extends JavaPlugin {
 
     Fleche fleche() {
         return fleche;
+    }
+
+    Question question() {
+        return question;
+    }
+
+    NewcomersView newcomers() {
+        return newcomers;
     }
 
     AnnonceBarre annonceBarre() {

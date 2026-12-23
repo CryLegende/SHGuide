@@ -9,7 +9,8 @@ import java.util.Locale;
  *   <li>« [recuperer] jour » prend un cadeau (tout, jour, palier, palier:7, bienvenue, demain) ;</li>
  *   <li>« [objectif] » lance le clic de l'objectif du moment ;</li>
  *   <li>« [page] 1 » ou « [page] -1 » change de page ;</li>
- *   <li>« [fleche] » montre ou cache la flèche du tutoriel ;</li>
+ *   <li>« [fleche] » montre ou cache la flèche (tutoriel, objectif du moment) ;</li>
+ *   <li>« [question] » ouvre la fenêtre où le joueur pose sa question à Jake ;</li>
  *   <li>« [fermer] » ferme le menu ;</li>
  *   <li>« [console] ... », « [message] ... », « [son] ... » ;</li>
  *   <li>« [joueur] ... » ou sans préfixe : commande lancée par le joueur.</li>
@@ -17,7 +18,7 @@ import java.util.Locale;
  */
 record Action(Type type, String arg) {
 
-    enum Type { MENU, RECUPERER, OBJECTIF, PAGE, FLECHE, FERMER, CONSOLE, MESSAGE, SON, JOUEUR }
+    enum Type { MENU, RECUPERER, OBJECTIF, PAGE, FLECHE, QUESTION, FERMER, CONSOLE, MESSAGE, SON, JOUEUR }
 
     /** Null si la ligne est vide ; IllegalArgumentException si le préfixe n'existe pas. */
     static Action parse(String line) {
@@ -44,7 +45,7 @@ record Action(Type type, String arg) {
                 throw new IllegalArgumentException("action « " + t + " » : un nombre est attendu");
             }
         }
-        if (arg.isEmpty() && type != Type.OBJECTIF && type != Type.FLECHE && type != Type.FERMER) {
+        if (arg.isEmpty() && type != Type.OBJECTIF && type != Type.FLECHE && type != Type.QUESTION && type != Type.FERMER) {
             if (type == Type.JOUEUR || type == Type.CONSOLE) {
                 return null;
             }

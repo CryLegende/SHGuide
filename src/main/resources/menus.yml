@@ -26,7 +26,8 @@
 #     [recuperer] <cadeau>  tout, jour, palier, palier:7, bienvenue ou demain
 #     [objectif]            lance le clic de l'objectif du moment
 #     [page] 1 / [page] -1  nouveautés, page suivante ou précédente
-#     [fleche]              montre ou cache la flèche du tutoriel
+#     [fleche]              montre ou cache la flèche (tutoriel, objectif du moment)
+#     [question]            ouvre la fenêtre où le joueur pose sa question à Jake (config.yml, question)
 #     [fermer]              ferme le menu
 #     [console] ... / [message] ... / [son] ...
 #     [joueur] ... ou sans préfixe : commande lancée par le joueur ; le menu se ferme si elle n'en ouvre pas un autre
@@ -41,10 +42,12 @@
 #
 # Jetons partout : joueur, jour (lun à dim), fin_jour (temps avant les nouvelles tâches), nouveau, revenu (après une absence)
 #   taches_faites, taches_total, taches_reste · objectif, objectif_nom, objectif_faire, objectif_icone, objectif_clic
+#   objectif_lieu (oui si la flèche peut y mener)
 #   serie, record, joker · palier_jour, palier_reste, palier_gain · cadeaux, cadeaux_jour · jour_etat (ferme, pret, pris)
 #   bienvenue_etat et demain_etat (absent, attente, pret, pris), bienvenue_texte, bienvenue_temps, bienvenue_minutes, demain_texte
 #   nouveautes (pas encore vues), nouveautes_total, page, pages, page_suivante, page_precedente
 #   tuto, tuto_n, tuto_total, tuto_faites, tuto_texte, tuto_cadeau, fleche · phrase
+#   question (oui si Jake prend les questions)
 #   Les jetons oui/non valent « oui » ou « non ».
 # Barres : taches, tuto, bienvenue, tache (zone taches), etape (zone etapes).
 # Blocs : taches_liste, cadeau_pret, cadeau_ferme, cadeau_demain, attente_liste, nouveautes_liste, objectif_description, et
@@ -301,6 +304,54 @@ menus:
           - "&7&o(( &a&oCliquez pour ouvrir &7&o))"
         clic:
           - "is"
+      question:
+        case: 40
+        si:
+          - "{question} == oui"
+        icone: WRITABLE_BOOK
+        nom: "&ePoser ma question"
+        lore:
+          - ""
+          - "&8&l« &7Écrivez-la, Jake vous répond"
+          - "&7dans le chat, à vous seul. &8&l»"
+          - ""
+          - "&7&o(( &e&oCliquez pour l'écrire &7&o))"
+        clic:
+          - "[question]"
+      # Flèche vers le lieu de l'objectif : montrée seulement quand il en a un (config.yml, objectifs, lieux).
+      fleche-on:
+        case: 43
+        si:
+          - "{tuto} == non"
+          - "{objectif_lieu} == oui"
+          - "{fleche} == oui"
+        icone: SPECTRAL_ARROW
+        nom: "&aFlèche vers l'objectif"
+        lore:
+          - ""
+          - "&8&l« &7Au spawn, elle montre le chemin"
+          - "&7vers votre objectif du moment. &8&l»"
+          - ""
+          - "&a&lACTIVÉE"
+          - "&7&o(( &c&oCliquez pour l'éteindre &7&o))"
+        clic:
+          - "[fleche]"
+      fleche-off:
+        case: 43
+        si:
+          - "{tuto} == non"
+          - "{objectif_lieu} == oui"
+        icone: ARROW
+        nom: "&cFlèche vers l'objectif"
+        lore:
+          - ""
+          - "&8&l« &7Au spawn, elle montre le chemin"
+          - "&7vers votre objectif du moment. &8&l»"
+          - ""
+          - "&c&lÉTEINTE"
+          - "&7&o(( &a&oCliquez pour l'activer &7&o))"
+        clic:
+          - "[fleche]"
       reglages:
         case: 44
         icone: COMPARATOR
@@ -844,6 +895,20 @@ menus:
           - ""
           - "&8&l« &7Le minage, l'agriculture et"
           - "&7les box rapportent de l'XP. &8&l»"
+      question:
+        case: 40
+        si:
+          - "{question} == oui"
+        icone: WRITABLE_BOOK
+        nom: "&ePoser ma question"
+        lore:
+          - ""
+          - "&8&l« &7Vous ne trouvez pas ? Écrivez-la,"
+          - "&7Jake vous répond, à vous seul. &8&l»"
+          - ""
+          - "&7&o(( &e&oCliquez pour l'écrire &7&o))"
+        clic:
+          - "[question]"
       retour:
         case: 36
         icone: PAPER
@@ -917,9 +982,10 @@ menus:
           - 13
           - 14
           - 15
+          - 20
           - 21
-          - 22
           - 23
+          - 24
         faite:
           icone: LIME_DYE
           nom: "&a✔ {texte}"

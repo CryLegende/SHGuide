@@ -58,7 +58,7 @@ public final class PlayerState {
     public boolean tutoFinished;
     /** Séquence d'arrivée sur l'île déjà jouée. */
     public boolean arrived;
-    /** Flèche du tutoriel coupée par le joueur (/guide fleche). */
+    /** Flèche (tutoriel, objectif du moment) coupée par le joueur (/guide fleche). */
     public boolean arrowOff;
 
     static PlayerState fresh(String name) {

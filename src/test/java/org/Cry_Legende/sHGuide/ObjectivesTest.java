@@ -9,6 +9,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ObjectivesTest {
@@ -74,7 +75,43 @@ class ObjectivesTest {
 
     private static Settings.ObjectiveDef loop(String sort) {
         return new Settings.ObjectiveDef("aventure", List.of("%q_{i}_id% ~ ^p\\d\\d_(0[1-46-8]|10)$"),
-                "%q_{i}_name%", "%q_{i}_todo%", List.of(), "quest", "MAP", true, 0, 4, sort);
+                "%q_{i}_name%", "%q_{i}_todo%", List.of(), "quest", "MAP", true, 0, 4, sort,
+                List.of(new Settings.PlaceDef("table", List.of("%q_{i}_id% ~ ^p04_03$", "%q_{i}_todo% ~ Enchanter"), "spawn 1 2 3", "Table"),
+                        new Settings.PlaceDef("cible", List.of("%q_{i}_id% == p05_01"), "%q_{i}_lieu%", "&f%q_{i}_name%")));
+    }
+
+    @Test
+    void firstTruePlaceIsWhereTheArrowGoes() {
+        Map<String, String> v = new HashMap<>(Map.of("%q_2_id%", "p04_03", "%q_2_name%", "Enchanteur I", "%q_2_todo%", "Enchanter 3 objets"));
+        var c = Objectives.pick(List.of(loop("")), Map.of(), values(v));
+        assertEquals(new Objectives.Place("spawn 1 2 3", "Table"), c.place());
+        // la quête en est à une autre étape : l'objectif reste, sans lieu
+        v.put("%q_2_todo%", "Trouver du lapis");
+        assertNull(Objectives.pick(List.of(loop("")), Map.of(), values(v)).place());
+        // {i} et les placeholders sont lus dans la cible et dans le nom
+        v.putAll(Map.of("%q_2_id%", "p05_01", "%q_2_lieu%", " spawn 4 5 6 "));
+        assertEquals(new Objectives.Place("spawn 4 5 6", "&fEnchanteur I"), Objectives.pick(List.of(loop("")), Map.of(), values(v)).place());
+    }
+
+    @Test
+    void placesAreReadFromTheConfig() {
+        var c = SettingsTest.example();
+        assertTrue(Settings.read(c).objectives().get(0).places().isEmpty());
+        c.set("objectifs.annonce.lieux.arene.si", List.of("{annonce_clic} == warp arene"));
+        c.set("objectifs.annonce.lieux.arene.cible", "spawn -44.9 66 15.7");
+        c.set("objectifs.annonce.lieux.arene.cible-nom", "Arène PvP");
+        var tokens = Objectives.tokens(List.of(), false, new Annonces.Active("KoTH dans 5 min", "warp arene", 0), 0.8, "x");
+        var choice = Objectives.pick(Settings.read(c).objectives(), tokens, ID);
+        assertEquals("annonce", choice.id());
+        assertEquals(new Objectives.Place("spawn -44.9 66 15.7", "Arène PvP"), choice.place());
+        var other = Objectives.tokens(List.of(), false, new Annonces.Active("TNT Run dans 5 min", "minijeu join", 0), 0.8, "x");
+        assertNull(Objectives.pick(Settings.read(c).objectives(), other, ID).place());
+
+        c.set("objectifs.annonce.lieux.arene.cible", "spawn ici");
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> Settings.read(c)).getMessage().contains("objectifs.annonce.lieux.arene.cible"));
+        c.set("objectifs.annonce.lieux.arene.cible", "spawn 1 2 3");
+        c.set("objectifs.annonce.lieux.arene.si", List.of("warp arene"));
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> Settings.read(c)).getMessage().contains("objectifs.annonce.lieux.arene.si"));
     }
 
     @Test
@@ -106,10 +143,10 @@ class ObjectivesTest {
 
     @Test
     void scoreboardShowsWhatToDoWhenItFits() {
-        var c = new Objectives.Choice("a", "&eBâtisseur", "Poser 32 blocs (12/32)", List.of(), "", "MAP");
+        var c = new Objectives.Choice("a", "&eBâtisseur", "Poser 32 blocs (12/32)", List.of(), "", "MAP", null);
         assertEquals("Poser 32 blocs (12/32)", c.shortText(30));
         assertEquals("&eBâtisseur", c.shortText(10));
-        assertEquals("&eBâtisseur", new Objectives.Choice("a", "&eBâtisseur", "", List.of(), "", "MAP").shortText(30));
+        assertEquals("&eBâtisseur", new Objectives.Choice("a", "&eBâtisseur", "", List.of(), "", "MAP", null).shortText(30));
     }
 
     @Test

@@ -22,7 +22,7 @@ record Settings(ZoneId zone, int checkSeconds, int checkPerTick, Map<String, Int
                 Map<String, Son> sounds, DbConfig db,
                 AccueilConfig accueil, AnnonceBarre.Config annonceBar, List<Fleche.Source> arrowSources,
                 Map<String, List<String>> moments, int momentsPerSecond, int recordMinimum,
-                Absence.Config absence, int totalSeconds) {
+                Absence.Config absence, int totalSeconds, Question.Config question, GoalArrow goalArrow) {
 
     /** Les sons que le plugin joue (section « sons » de config.yml). */
     static final List<String> SON_CLES = List.of("navigation", "clic", "clic-eteint", "tache", "tache-recompense", "programme",
@@ -83,9 +83,18 @@ record Settings(ZoneId zone, int checkSeconds, int checkPerTick, Map<String, Int
     /**
      * Objectif du moment : « text » son nom, « todo » ce qu'il faut faire (facultatif). Avec « loop », {i} est essayé de
      * « loopFrom » à « loopTo » ; « sort » départage ceux qui marchent (le plus petit texte), sinon le premier gagne.
+     * « places » : où il se passe, la flèche y mène.
      */
     record ObjectiveDef(String id, List<String> conditions, String text, String todo, List<String> lore, String click,
-                        String icon, boolean loop, int loopFrom, int loopTo, String sort) {
+                        String icon, boolean loop, int loopFrom, int loopTo, String sort, List<PlaceDef> places) {
+    }
+
+    /** Lieu d'un objectif : « target » (monde x y z, placeholders et jetons acceptés) quand toutes les conditions sont vraies. */
+    record PlaceDef(String id, List<String> conditions, String target, String name) {
+    }
+
+    /** Section « fleche-objectif » : au-delà de « maxDistance » blocs (0 : sans limite), la flèche ne se montre pas. */
+    record GoalArrow(boolean enabled, double maxDistance) {
     }
 
     /** Récompense en plus de « recompense », différente selon le jour (programme.recompenses-du-jour). */
@@ -209,7 +218,7 @@ record Settings(ZoneId zone, int checkSeconds, int checkPerTick, Map<String, Int
             objectives.add(new ObjectiveDef(id, List.copyOf(si), o.getString("texte", ""), o.getString("faire", ""),
                     List.copyOf(o.getStringList("description")), o.getString("clic", ""), o.getString("icone", "PAPER"),
                     loop != null, loop == null ? 0 : Math.max(0, loop.getInt("de", 1)), loop == null ? 0 : loop.getInt("a", 1),
-                    loop == null ? "" : loop.getString("tri", "")));
+                    loop == null ? "" : loop.getString("tri", ""), places(o.getConfigurationSection("lieux"), "objectifs." + id + ".lieux")));
         }
 
         ConfigurationSection ret = need(c, "retour");
@@ -261,7 +270,32 @@ record Settings(ZoneId zone, int checkSeconds, int checkPerTick, Map<String, Int
                 arrowSources(c.getConfigurationSection("fleches")), moments, momentsPerSecond,
                 Math.max(0, serie.getInt("record-minimum", 5)),
                 Absence.Config.read(c.getConfigurationSection("absence")),
-                Math.max(0, c.getInt("placeholders-lents.totaux-secondes", 5)));
+                Math.max(0, c.getInt("placeholders-lents.totaux-secondes", 5)),
+                Question.Config.read(c.getConfigurationSection("question")),
+                new GoalArrow(c.getBoolean("fleche-objectif.actif", true), Math.max(0, c.getDouble("fleche-objectif.distance-max", 120))));
+    }
+
+    /** « lieux » d'un objectif, dans l'ordre du fichier. */
+    private static List<PlaceDef> places(ConfigurationSection sec, String path) {
+        List<PlaceDef> out = new ArrayList<>();
+        if (sec == null) {
+            return out;
+        }
+        for (String id : sec.getKeys(false)) {
+            ConfigurationSection s = sec.getConfigurationSection(id);
+            String target = s == null ? "" : s.getString("cible", "").trim();
+            if (target.isEmpty() || target.indexOf('%') < 0 && target.indexOf('{') < 0 && !Fleche.readable(target)) {
+                throw new IllegalArgumentException(path + "." + id + ".cible : « monde x y z » ou un placeholder attendu");
+            }
+            List<String> si = s.getStringList("si");
+            for (String cond : si) {
+                if (!Condition.valid(cond)) {
+                    throw new IllegalArgumentException(path + "." + id + ".si : condition illisible « " + cond + " »");
+                }
+            }
+            out.add(new PlaceDef(id, List.copyOf(si), target, s.getString("cible-nom", "")));
+        }
+        return List.copyOf(out);
     }
 
     /** « moments-par-seconde » : joueurs pour qui le moment « annonce » part au plus à chaque seconde (10 sans la clé). */

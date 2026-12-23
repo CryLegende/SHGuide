@@ -19,7 +19,7 @@ import java.util.function.BiConsumer;
 /** /guide pour les joueurs, /shguide pour l'administration. */
 final class GuideCommands implements TabExecutor {
 
-    private static final List<String> SUBS = List.of("reload", "info", "annonce", "set", "reset", "accueil");
+    private static final List<String> SUBS = List.of("reload", "info", "newcomers", "annonce", "set", "reset", "accueil");
     private static final List<String> ACCUEIL = List.of("nouveau", "fin", "arrivee");
     private static final List<String> FIELDS = List.of("serie", "jour", "derniere-venue", "dernier-complet", "premier-jour");
     private static final String ANNONCE_USAGE = "/shguide annonce <minutes|HH:MM> <texte> | <commande>";
@@ -47,6 +47,8 @@ final class GuideCommands implements TabExecutor {
                 goToObjective(p);
             } else if (args.length > 0 && args[0].equalsIgnoreCase("fleche")) {
                 plugin.toggleArrow(p);
+            } else if (args.length > 0 && args[0].equalsIgnoreCase("question")) {
+                plugin.question().ask(p, null);
             } else if (args.length > 0 && args[0].equalsIgnoreCase("retour")) {
                 back(p, args);
             } else if (args.length > 0 && plugin.menus().screen(args[0]) != null) {
@@ -57,12 +59,16 @@ final class GuideCommands implements TabExecutor {
             return;
         }
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("nouveaux")) {
+            sub = "newcomers";
+        }
         if (!SUBS.contains(sub) || !sender.hasPermission("shguide.admin." + sub)) {
             m.send(sender, "utilisation", "commandes", usage(sender));
             return;
         }
         switch (sub) {
             case "reload" -> plugin.reload(sender);
+            case "newcomers" -> plugin.newcomers().show(sender, days(args));
             case "annonce" -> annonce(sender, args);
             case "info" -> withSession(sender, args, (p, s) -> info(sender, p, s));
             case "set" -> set(sender, args);
@@ -71,6 +77,7 @@ final class GuideCommands implements TabExecutor {
                 String seen = s.state.lastSeen;
                 s.state = PlayerState.fresh(p.getName());
                 s.state.lastSeen = seen;
+                plugin.fleche().setTarget(p, null, "");
                 plugin.sessions().markDirty(p);
                 plugin.sessions().refresh(p);
                 m.send(sender, "reset-ok", "joueur", p.getName());
@@ -111,7 +118,11 @@ final class GuideCommands implements TabExecutor {
                 s.state.arrived = false;
                 s.state.pending.removeIf(id -> id.startsWith("accueil:"));
             }
-            case "fin" -> s.state.tutoFinished = true;
+            case "fin" -> {
+                s.state.tutoFinished = true;
+                // la flèche de l'étape en cours s'en va, celle de l'objectif du moment peut venir
+                plugin.fleche().setTarget(p, null, "");
+            }
             case "arrivee" -> {
                 AccueilConfig.Arrival a = plugin.settings().accueil().arrival();
                 if (a != null) {
@@ -126,6 +137,15 @@ final class GuideCommands implements TabExecutor {
         plugin.sessions().markDirty(p);
         plugin.sessions().refresh(p);
         plugin.messages().send(sender, "accueil-ok", "joueur", p.getName(), "action", what);
+    }
+
+    /** /shguide newcomers [jours] ; une valeur illisible vaut la semaine. */
+    private static int days(String[] args) {
+        try {
+            return args.length < 2 ? NewcomersView.DAYS : Integer.parseInt(args[1]);
+        } catch (NumberFormatException e) {
+            return NewcomersView.DAYS;
+        }
     }
 
     /** /guide aller : lance le clic de l'objectif du moment (bouton « Y aller » du dialogue de retour). */
@@ -229,6 +249,9 @@ final class GuideCommands implements TabExecutor {
             if (args.length == 1) {
                 List<String> subs = new ArrayList<>(plugin.menus().screens().keySet());
                 subs.addAll(List.of("aller", "fleche"));
+                if (sender instanceof Player p && plugin.question().possible(p)) {
+                    subs.add("question");
+                }
                 for (String s : subs) {
                     if (s.startsWith(MenusConfig.key(args[0]))) {
                         out.add(s);

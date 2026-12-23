@@ -361,6 +361,11 @@ final class GuideMenu {
                     }
                     open(plugin, p, h.screen, h.page);
                 }
+                case QUESTION -> {
+                    quiet = true;
+                    plugin.sound(p, "clic");
+                    plugin.question().ask(p, h.screen);
+                }
                 case FERMER -> {
                     quiet = true;
                     plugin.sound(p, "navigation");

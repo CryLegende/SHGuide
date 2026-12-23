@@ -51,6 +51,7 @@ final class Jetons {
         k.put("objectif_nom", o == null || o.todo().isEmpty() ? "" : o.text());
         k.put("objectif_icone", o == null ? "PAPER" : o.icon());
         k.put("objectif_clic", yes(o != null && !o.click().isEmpty()));
+        k.put("objectif_lieu", yes(o != null && o.place() != null));
         blocks.put("objectif_description", o == null ? List.of() : o.lore());
 
         Serie serie = Serie.of(s.state, today, cfg.cycle(), cfg.stepDays());
@@ -95,6 +96,7 @@ final class Jetons {
         k.put("tuto_texte", step == null ? "" : step.text());
         k.put("tuto_cadeau", ac.tutorial().endText());
         k.put("fleche", yes(!s.state.arrowOff));
+        k.put("question", yes(plugin.question().possible(p)));
         parts.put("tuto", steps == 0 ? 0 : (double) stepsDone / steps);
 
         List<String> tasks = new ArrayList<>();

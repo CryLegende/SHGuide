@@ -37,7 +37,8 @@ import java.util.logging.Level;
  * Le fil principal ne fait que relever la position des joueurs et sonder les murs, pour un nombre limité de flèches par
  * tick ; le calcul et les paquets se font sur le fil de la flèche, seul à connaître ce que voit chaque client.
  *
- * Une seule flèche par joueur : une cible de la section « fleches » passe avant l'étape du tutoriel.
+ * Une seule flèche par joueur : une cible de la section « fleches » passe avant l'étape du tutoriel, qui passe avant le lieu
+ * de l'objectif du moment.
  */
 final class Fleche implements Listener {
 
@@ -49,8 +50,11 @@ final class Fleche implements Listener {
     record Source(String id, String target, String name, String text, String end, double arrived, double minDistance) {
     }
 
-    /** Points à suivre : x y z de chacun, un seul pour une cible fixe. */
-    private record Target(World world, double[] points, String name, String text, double arrived, double minDistance) {
+    /** D'où vient une cible, de la plus à la moins prioritaire. */
+    private enum From { SOURCE, TUTORIAL, OBJECTIVE }
+
+    /** Points à suivre : x y z de chacun, un seul pour une cible fixe ; « maxDistance » 0 = sans limite. */
+    private record Target(World world, double[] points, String name, String text, double arrived, double minDistance, double maxDistance) {
 
         double x() {
             return points[points.length - 3];
@@ -92,6 +96,7 @@ final class Fleche implements Listener {
         final AtomicInteger epoch = new AtomicInteger();
         volatile Target tutorial;
         volatile Target other;
+        volatile Target goal;
         volatile Source source;
         volatile Farewell farewell;
         volatile double[] impulse;
@@ -138,9 +143,13 @@ final class Fleche implements Listener {
 
         Target target() {
             Target o = other;
-            return o != null ? o : tutorial;
+            Target t = tutorial;
+            return o != null ? o : t != null ? t : goal;
         }
     }
+
+    /** Une flèche déjà montrée le reste encore ces quelques blocs après « distance-max » : elle ne clignote pas à la limite. */
+    private static final double FAR_MARGIN = 5;
 
     private final SHGuide plugin;
     private final boolean available;
@@ -173,20 +182,39 @@ final class Fleche implements Listener {
     /** Cible de l'étape du tutoriel ; null l'enlève. */
     void setTarget(Player p, Location target, String name) {
         Target t = target == null || !plugin.settings().accueil().arrow().enabled() ? null
-                : new Target(target.getWorld(), new double[]{target.getX(), target.getY(), target.getZ()}, name == null ? "" : name, "", -1, -1);
-        set(p, t, false);
+                : new Target(target.getWorld(), new double[]{target.getX(), target.getY(), target.getZ()}, name == null ? "" : name, "", -1, -1, 0);
+        set(p, t, From.TUTORIAL);
     }
 
-    private void set(Player p, Target t, boolean other) {
+    /** Lieu de l'objectif du moment ; null l'enlève. Rien ne change tant que c'est le même. */
+    void setGoal(Player p, Objectives.Place place) {
+        Settings cfg = plugin.settings();
+        Location at = place == null || !cfg.goalArrow().enabled() || !cfg.accueil().arrow().enabled() ? null : place(place.target());
+        Arrow a = arrows.get(p.getUniqueId());
+        Target old = a == null ? null : a.goal;
+        if (at == null) {
+            if (old != null) {
+                set(p, null, From.OBJECTIVE);
+            }
+            return;
+        }
+        double max = cfg.goalArrow().maxDistance();
+        if (old == null || old.world() != at.getWorld() || old.x() != at.getX() || old.y() != at.getY() || old.z() != at.getZ()
+                || !old.name().equals(place.name()) || old.maxDistance() != max) {
+            set(p, new Target(at.getWorld(), new double[]{at.getX(), at.getY(), at.getZ()}, place.name(), "", -1, -1, max), From.OBJECTIVE);
+        }
+    }
+
+    private void set(Player p, Target t, From from) {
         Arrow a = t == null || !available ? arrows.get(p.getUniqueId())
                 : arrows.computeIfAbsent(p.getUniqueId(), k -> new Arrow(p, slots.incrementAndGet()));
         if (a == null) {
             return;
         }
-        if (other) {
-            a.other = t;
-        } else {
-            a.tutorial = t;
+        switch (from) {
+            case SOURCE -> a.other = t;
+            case TUTORIAL -> a.tutorial = t;
+            case OBJECTIVE -> a.goal = t;
         }
         if (t != null) {
             a.farewell = null;
@@ -302,7 +330,7 @@ final class Fleche implements Listener {
             String over = Placeholders.resolve(p, s.text());
             Target old = a == null ? null : a.other;
             if (old == null || old.points() != points || old.world() != world || !old.name().equals(name) || !old.text().equals(over)) {
-                set(p, new Target(world, points, name, over, s.arrived(), s.minDistance()), true);
+                set(p, new Target(world, points, name, over, s.arrived(), s.minDistance(), 0), From.SOURCE);
             }
             Arrow now = arrows.get(p.getUniqueId());
             if (now != null) {
@@ -315,10 +343,10 @@ final class Fleche implements Listener {
         }
         if (a != null && a.other != null) {
             Source s = a.source;
-            String end = s == null || !a.shown || a.tutorial != null || r.endTicks() == 0 ? "" : Placeholders.resolve(p, s.end());
+            String end = s == null || !a.shown || a.tutorial != null || a.goal != null || r.endTicks() == 0 ? "" : Placeholders.resolve(p, s.end());
             a.readText = "";
             a.farewell = end.isBlank() ? null : new Farewell(end, r.endTicks());
-            set(p, null, true);
+            set(p, null, From.SOURCE);
         }
     }
 
@@ -327,6 +355,11 @@ final class Fleche implements Listener {
         double[] v = points(text);
         World w = v == null ? null : Bukkit.getWorld(text.trim().split("\\s+", 2)[0]);
         return w == null ? null : new Location(w, v[0], v[1], v[2]);
+    }
+
+    /** Vrai si le texte a la forme « monde x y z ». */
+    static boolean readable(String text) {
+        return points(text) != null;
     }
 
     /** Nombres de « monde x y z x y z … » ; null si vide ou illisible. */
@@ -394,7 +427,8 @@ final class Fleche implements Listener {
             if (!hide && target != null) {
                 dist = Math.sqrt(square(pl.getX() - target.x()) + square(pl.getY() - target.y()) + square(pl.getZ() - target.z()));
                 hide = dist < (target.arrived() >= 0 ? target.arrived() : cfg.arrivedDistance())
-                        || dist < (target.minDistance() >= 0 ? target.minDistance() : cfg.minDistance()) && !a.shown;
+                        || dist < (target.minDistance() >= 0 ? target.minDistance() : cfg.minDistance()) && !a.shown
+                        || target.maxDistance() > 0 && dist > target.maxDistance() + (a.shown ? FAR_MARGIN : 0);
             }
         }
         if (hide) {

@@ -232,6 +232,7 @@ final class Sessions implements Listener {
         tokens.put("tuto_n", step == null ? "" : Integer.toString(Accueil.stepNumber(s.state, ac)));
         tokens.put("tuto_total", Integer.toString(ac.tutorial().steps().size()));
         s.objective = Objectives.pick(cfg.objectives(), tokens, r);
+        plugin.pointToObjective(p, s);
         view(p, s);
         // après le calcul : les placeholders lus par les commandes (récompenses de tâche, moments) montrent déjà le nouvel état
         List<Programme.TaskView> rewarded = Moments.rewarded(t);

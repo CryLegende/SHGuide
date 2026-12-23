@@ -42,6 +42,20 @@ class AbsenceTest {
                 "une ligne à moitié remplie reste, sans le placeholder inconnu");
     }
 
+    /** Une commande entre crochets n'est pas une information : la ligne suit son placeholder. */
+    @Test
+    void aCommandDoesNotKeepAnEmptyLine() {
+        String warps = "&8 • %warps% &e[/is warps]";
+        List<String> lines = List.of("&8 • %money%", warps);
+        assertTrue(Absence.visible(List.of(warps), text -> "").isEmpty(), "rien à dire, pas de bloc");
+        assertTrue(Absence.visible(List.of(warps), text -> text).isEmpty(), "plugin absent");
+        assertEquals(List.of("&8 • +500"), Absence.visible(lines, text -> text.equals("%money%") ? "+500" : "").stream().map(Absence.Line::text).toList(),
+                "une autre ligne parle, celle-là reste cachée");
+        Absence.Line shown = Absence.visible(lines, text -> text.equals("%warps%") ? "&eAlice &7a ouvert un warp" : "").getFirst();
+        assertEquals("&8 • &eAlice &7a ouvert un warp &e[/is warps]", shown.text());
+        assertEquals(List.of("/is warps"), shown.commands());
+    }
+
     @Test
     void aLineWithoutPlaceholderNeverStandsAlone() {
         List<String> lines = List.of("&7Tout est dans [/money]", "&8 • %money%");

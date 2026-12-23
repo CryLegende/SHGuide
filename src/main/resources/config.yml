@@ -12,11 +12,14 @@
 # Commandes :
 #   /guide [écran]                                Ouvre Jake, ou un de ses écrans (menus.yml : taches, recompenses...).
 #   /guide aller                                  Lance le clic de l'objectif du moment.
-#   /guide fleche                                 Coupe ou remet la flèche du tutoriel.
+#   /guide fleche                                 Coupe ou remet la flèche (tutoriel, objectif du moment).
+#   /guide question                               Pose une question à Jake (section question).
 #   /guide retour [commande]                      Bouton Retour d'un menu ouvert par Jake : revient à l'écran de Jake d'où
 #                                                 vient le joueur, sinon lance la commande.
 #   /shguide reload                               Recharge config.yml, menus.yml, nouveautes.yml et messages.yml.
 #   /shguide info <joueur>                        Programme, série et dates d'un joueur.
+#   /shguide newcomers [jours]                    Où s'arrêtent les nouveaux joueurs dans le tutoriel, sur 7 jours si rien
+#                                                 n'est précisé. En français : /shguide nouveaux.
 #   /shguide annonce <minutes|HH:MM> <texte> | <clic>
 #                                                 Event qui commence dans <minutes> ou à HH:MM (heure du fuseau) : il
 #                                                 devient l'objectif du moment de tout le serveur.
@@ -30,7 +33,7 @@
 # Permissions :
 #   shguide.use                     Ouvrir le menu (/guide, clic sur Jake).
 #   shguide.admin                   Toutes les sous-commandes de /shguide.
-#   shguide.admin.<sous-commande>   reload, info, annonce, set, reset, accueil.
+#   shguide.admin.<sous-commande>   reload, info, newcomers, annonce, set, reset, accueil.
 #
 # Placeholders :
 #   %shguide_objectif%           Objectif du moment, court (scoreboard) : ce qu'il faut faire, ou son nom si c'est trop long.
@@ -237,6 +240,14 @@ objectif-longueur-max: 30
 # « boucle » (de, a) essaie {i} de « de » à « a » et garde le premier {i} qui marche, ou celui dont « tri » est le plus petit.
 #   texte     son nom                         faire   ce qu'il faut faire (facultatif)
 #   description, clic, icone
+#   lieux     où il se passe (facultatif) : la flèche y mène quand le joueur est dans le même monde (fleche-objectif, plus bas).
+#             Une entrée par lieu, la première dont les conditions « si » sont vraies gagne (sans « si », toujours) :
+#               lieux:
+#                 table:
+#                   si:
+#                     - "%exemple_quete% == enchanter"
+#                   cible: "world 12 64 -8"
+#                   cible-nom: "Table d'enchantement"
 # Le scoreboard montre « faire » s'il tient en objectif-longueur-max caractères, sinon le nom.
 objectifs:
   annonce:
@@ -279,6 +290,30 @@ objectifs:
       - "&7Revenez demain pour garder votre série."
     clic: ""
     icone: CAKE
+
+# Flèche vers le lieu de l'objectif du moment (objectifs, « lieux ») : celle du tutoriel (accueil.fleche), avec les mêmes
+# réglages. Une cible de la section fleches et l'étape du tutoriel passent avant : jamais deux flèches. /guide fleche la coupe.
+fleche-objectif:
+  actif: true
+  # Elle ne se montre pas au-delà de cette distance, en blocs. 0 : sans limite.
+  distance-max: 120
+
+# Poser une question à Jake : le joueur l'écrit dans une fenêtre (« [question] » dans menus.yml, ou /guide question), et la
+# commande la porte au plugin qui répond. Le guide ne répond pas lui-même. Textes : messages.yml, question.
+question:
+  # Lancée par le joueur, ou par la console avec [console] devant. {question} = ce qu'il a écrit, {joueur} = son pseudo.
+  # Vide : Jake ne prend pas de questions, et le jeton {question} des menus vaut « non ». Exemple : "aide {question}"
+  commande: ""
+  # Conditions, toutes vraies, pour prendre des questions (le plugin qui répond est prêt, par exemple).
+  si: []
+  # Longueur de la question au plus, en caractères.
+  longueur-max: 200
+  # Condition pour ouvrir la fenêtre ; sinon le joueur écrit sa question dans le chat, qui ne la montre à personne.
+  dialogue-si: "%viaversion_player_protocol_id% >= 771"
+  # Temps pour l'écrire dans le chat, en secondes.
+  chat-secondes: 60
+  # Fond noir derrière la fenêtre.
+  aveugler-pendant-dialogue: true
 
 retour:
   # Absence minimale, en jours, pour accueillir le joueur à sa connexion.
