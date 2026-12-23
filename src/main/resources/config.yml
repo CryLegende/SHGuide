@@ -3,7 +3,7 @@
 # ======================================================================== #
 #
 # Jake, le guide du joueur : objectif du moment, programme du jour avec sa série, retour guidé après une
-# absence et accueil des nouveaux. Les écrans de Jake sont dans menus.yml, les nouveautés dans nouveautes.yml, les messages
+# absence, ce qui s'est passé pendant une absence et accueil des nouveaux. Les écrans de Jake sont dans menus.yml, les nouveautés dans nouveautes.yml, les messages
 # dans messages.yml. Le plugin ne connaît aucun autre plugin :
 # tout passe par des placeholders (PlaceholderAPI) et des commandes écrits ici.
 # Les nouveaux joueurs ont en plus un accueil (section accueil, exemple commenté en bas du fichier) : cadeaux,
@@ -124,6 +124,10 @@ placeholders-lents:
   liste:
     # additionne tous les types de blocs du jeu (lu par SHGuide lui-même, 0,1 ms)
     - "%statistic_mine_block%"
+  # Les totaux additionnés par SHGuide lui-même (%statistic_mine_block%, %statistic_use_item%, %statistic_break_item%,
+  # %statistic_craft_item%) servent encore pendant ce nombre de secondes, où qu'ils soient lus, écrans de Jake compris.
+  # 0 : refaits à chaque lecture.
+  totaux-secondes: 5
 
 # Part de l'objectif d'une tâche à partir de laquelle elle devient « presque finie ».
 seuil-presque: 0.8
@@ -287,6 +291,29 @@ retour:
     - "[console] shdialogs open retour {joueur}"
   # Nouveautés (nouveautes.yml) citées au retour et dans l'accueil de Jake, les plus récentes d'abord.
   nouveautes-max: 3
+
+# « Pendant votre absence » : ce que les autres plugins ont à dire au joueur à sa connexion (ventes, argent reçu, cadeaux…),
+# en un seul bloc de chat.
+absence:
+  actif: true
+  # Ticks entre la connexion et la première lecture des lignes.
+  delai-ticks: 40
+  # Les plugins calculent leurs valeurs une à deux secondes après la connexion : tant qu'aucune ligne n'a rien à dire, elles
+  # sont relues, jusqu'à ce nombre de ticks après la connexion. Ensuite rien n'est affiché.
+  limite-ticks: 160
+  # Première ligne du bloc ; {joueur} = son pseudo, vide = aucune.
+  titre: "&7&l« &a&lSH &8&l» &aPendant votre absence"
+  # Une ligne par information, texte libre avec placeholders. Une ligne dont les placeholders sont vides, ou d'un plugin
+  # absent, n'est pas affichée ; une ligne sans placeholder accompagne les autres. Si aucune n'a rien à dire, rien n'est
+  # affiché. Une commande entre crochets se clique : « %shauctions_absence% &e[/hdv] ».
+  # Un joueur qui a droit au retour guidé (section retour) lit ces lignes dedans (messages.yml, {absence_liste}), pas en plus.
+  lignes:
+    - "&8 • %shshopjoueur_absence_ventes%"
+    - "&8 • %shshopjoueur_absence_rachats%"
+    - "&8 • %shauctions_absence%"
+    - "&8 • %shcasino_absence%"
+    - "&8 • %shmoney_absence%"
+    - "&8 • %shchristmaspresents_absence%"
 
 # Nouveautés : jours pendant lesquels une nouveauté pas encore vue est signalée, et écriture de sa date.
 nouveautes-recentes-jours: 30

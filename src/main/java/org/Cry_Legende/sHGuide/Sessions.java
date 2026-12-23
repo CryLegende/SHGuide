@@ -40,6 +40,10 @@ final class Sessions implements Listener {
         List<Nouveautes.Entree> news = List.of();
         /** Revenu après une absence, et n'a pas encore ouvert Jake. */
         boolean back;
+        /** Le retour guidé va s'afficher, ou vient de le faire : le bloc « Pendant votre absence » attend de savoir ce qu'il a dit. */
+        boolean returning;
+        /** Le retour guidé a déjà montré les lignes de « Pendant votre absence ». */
+        volatile boolean absenceTold;
         /** Textes calculés à chaque vérification, lus tels quels par les placeholders. */
         String shortObjective = "";
         String scoreboardLine = "";
@@ -79,6 +83,7 @@ final class Sessions implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent e) {
         load(e.getPlayer());
+        plugin.absence().onJoin(e.getPlayer());
     }
 
     /** Charge le guide du joueur hors du fil principal, puis ouvre sa session. Aussi appelée au démarrage. */
@@ -126,6 +131,7 @@ final class Sessions implements Listener {
             plugin.accueil().forget(p);
             plugin.annonceBarre().forget(p);
             plugin.fleche().clear(p);
+            Placeholders.forget(p.getUniqueId());
             Session s = sessions.remove(p.getUniqueId());
             if (s != null) {
                 s.state.lastSeen = plugin.today().toString();
@@ -276,7 +282,10 @@ final class Sessions implements Listener {
         s.alert = alert.isEmpty() ? "" : Texte.line(m.text(alert), c);
     }
 
-    /** Lignes du retour guidé : nouveautés depuis la dernière venue, cadeau qui attend, objectif (messages.yml, retour.lignes). */
+    /**
+     * Lignes du retour guidé : ce qui s'est passé pendant l'absence, nouveautés depuis la dernière venue, cadeau qui attend,
+     * objectif (messages.yml, retour.lignes).
+     */
     List<String> returnText(Player p, Session s) {
         Settings cfg = plugin.settings();
         int shown = Math.min(cfg.newsMax(), s.news.size());
@@ -289,10 +298,17 @@ final class Sessions implements Listener {
         tk.put("nouveautes", Integer.toString(s.news.size()));
         tk.put("autres", Integer.toString(s.news.size() - shown));
         tk.put("cadeaux", Integer.toString(s.state.pending.size()));
+        List<String> template = plugin.messages().lines("retour.lignes");
+        List<String> away = template.stream().anyMatch(line -> line.contains("{absence_liste}"))
+                ? plugin.absence().lines(p).stream().map(Absence.Line::template).toList() : List.of();
+        tk.put("absence", Integer.toString(away.size()));
+        if (s.back && !away.isEmpty()) {
+            s.absenceTold = true;
+        }
         Objectives.Choice o = s.objective;
         tk.put("objectif", o == null ? plugin.messages().text("objectif.aucun") : o.todo().isEmpty() ? o.text() : o.todo());
-        return Texte.lines(plugin.messages().lines("retour.lignes"), new Texte.Contexte(tk, Map.of(),
-                Map.of("nouveautes_liste", list), Placeholders.of(p), plugin.menus().bar()));
+        return Texte.lines(template, new Texte.Contexte(tk, Map.of(),
+                Map.of("nouveautes_liste", list, "absence_liste", away), Placeholders.of(p), plugin.menus().bar()));
     }
 
     /** Écrit l'état du joueur sans attendre (cadeaux retirés : un arrêt brutal ne les redonne pas). */

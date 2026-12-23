@@ -9,7 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Lecture des placeholders d'un joueur : PlaceholderAPI, sauf deux raccourcis.
@@ -18,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>Les totaux de l'expansion « statistic » (mine_block, use_item, break_item, craft_item) sont additionnés ici : l'expansion
  *   passe en revue tous les types du jeu et cherche chacun dans une liste de types refusés qui grandit, ce qui coûte 0,4 ms par
  *   lecture et croît avec le carré du nombre de types. Le total est le même (mêmes types, même somme), en moitié moins de temps
- *   et sans que l'expansion soit installée.</li>
+ *   et sans que l'expansion soit installée. Il est gardé quelques secondes par joueur ({@link #keepTotals}).</li>
  * </ul>
  * Utilisable de n'importe quel fil (flèche, placeholders lus par d'autres plugins).
  */
@@ -33,7 +35,25 @@ final class Placeholders {
     /** Les types que chaque statistique sait compter, trouvés à la première lecture et gardés jusqu'à l'arrêt. */
     private static final Map<Statistic, Material[]> COUNTED = new ConcurrentHashMap<>();
 
+    /** Un total et le moment où il a été additionné (System.nanoTime). */
+    private record Total(long value, long readAt) {
+    }
+
+    /** Derniers totaux de chaque joueur connecté. */
+    private static final Map<UUID, Map<Statistic, Total>> KEPT = new ConcurrentHashMap<>();
+    private static volatile long keepNanos;
+
     private Placeholders() {
+    }
+
+    /** Un total déjà additionné sert encore pendant ce nombre de secondes ; 0 : il est refait à chaque lecture. */
+    static void keepTotals(int seconds) {
+        keepNanos = TimeUnit.SECONDS.toNanos(seconds);
+    }
+
+    /** Départ d'un joueur : ses totaux sont oubliés. */
+    static void forget(UUID id) {
+        KEPT.remove(id);
     }
 
     /** Le lecteur d'un joueur. */
@@ -48,7 +68,7 @@ final class Placeholders {
         Statistic total = total(text);
         if (total != null) {
             try {
-                return Long.toString(sum(p, total));
+                return Long.toString(kept(p, total));
             } catch (RuntimeException e) {
                 // la statistique reste lisible par PlaceholderAPI
             }
@@ -59,6 +79,25 @@ final class Placeholders {
     /** La statistique dont ce texte, tout entier, demande le total ; null pour tout autre texte. */
     static Statistic total(String text) {
         return text.length() < 30 && text.regionMatches(true, 0, "%statistic_", 0, 11) ? TOTALS.get(text.toLowerCase(Locale.ROOT)) : null;
+    }
+
+    private static long kept(Player p, Statistic stat) {
+        long keep = keepNanos;
+        if (keep <= 0) {
+            return sum(p, stat);
+        }
+        Map<Statistic, Total> totals = KEPT.get(p.getUniqueId());
+        Total known = totals == null ? null : totals.get(stat);
+        long now = System.nanoTime();
+        if (known != null && now - known.readAt() < keep) {
+            return known.value();
+        }
+        long value = sum(p, stat);
+        // un joueur déjà parti n'est plus gardé : personne ne l'oublierait
+        if (p.isOnline()) {
+            KEPT.computeIfAbsent(p.getUniqueId(), k -> new ConcurrentHashMap<>()).put(stat, new Total(value, now));
+        }
+        return value;
     }
 
     private static long sum(Player p, Statistic stat) {

@@ -46,10 +46,13 @@ final class Retour {
             return false;
         }
         long days = daysAway(previous, today);
+        s.returning = true;
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!p.isOnline()) {
                 return;
             }
+            // le dialogue lit ses textes en s'ouvrant : une seconde plus tard, on sait s'il a montré l'absence
+            Bukkit.getScheduler().runTaskLater(plugin, () -> s.returning = false, 20L);
             plugin.sessions().refresh(p);
             show(p, s, cfg);
             plugin.moments().fire(p, Moments.RETOUR, Map.of("jours", Long.toString(days)));

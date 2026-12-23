@@ -1,8 +1,10 @@
 package org.Cry_Legende.sHGuide;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
@@ -11,6 +13,7 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Textes de messages.yml. Le fichier du jar sert de valeurs par défaut : une clé absente du fichier du serveur
@@ -20,6 +23,8 @@ public final class Messages {
 
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
             .character('&').hexCharacter('#').hexColors().build();
+    /** Une commande écrite entre crochets dans un texte : [/hdv]. */
+    static final Pattern COMMAND = Pattern.compile("\\[(/[^\\[\\]]+)]");
 
     private final YamlConfiguration file;
 
@@ -36,13 +41,26 @@ public final class Messages {
         Component line = LEGACY.deserialize(text);
         String command = text("clics." + key);
         if (!command.isBlank() && to instanceof Player) {
-            line = line.clickEvent(ClickEvent.runCommand("/" + command));
-            String hover = text("clics.survol");
-            if (!hover.isBlank()) {
-                line = line.hoverEvent(HoverEvent.showText(LEGACY.deserialize(hover)));
-            }
+            line = line.style(line.style().merge(click("/" + command)));
         }
         to.sendMessage(line);
+    }
+
+    /** Le clic qui lance cette commande, et clics.survol au passage de la souris. */
+    private Style click(String command) {
+        Style style = Style.style(ClickEvent.runCommand(command));
+        String hover = text("clics.survol");
+        return hover.isBlank() ? style : style.hoverEvent(HoverEvent.showText(LEGACY.deserialize(hover)));
+    }
+
+    /** Ligne de chat où chacune de ces commandes, écrite [/commande], se clique. Codes & ou §. */
+    Component clickable(String text, List<String> commands) {
+        Component line = LEGACY.deserialize(text.replace('§', '&'));
+        for (String command : commands) {
+            line = line.replaceText(TextReplacementConfig.builder().matchLiteral("[" + command + "]")
+                    .replacement(found -> found.style(style -> style.merge(click(command)))).build());
+        }
+        return line;
     }
 
     /** Ligne de messages.yml (chemin complet) qui lance /command au clic ; vide = rien n'est envoyé. */

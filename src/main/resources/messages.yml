@@ -107,12 +107,16 @@ alerte:
   taches: "&e&l! &eVos tâches du jour"
 
 # Retour après une absence. « lignes » : dialogue (%shguide_retour%) et chat des versions sans dialogues.
-# Jetons : {joueur} {objectif} {cadeaux} {nouveautes} {autres}, et {nouveautes_liste} (une ligne « nouveaute » par
-# nouveauté montrée, config.yml retour.nouveautes-max).
+# Jetons : {joueur} {objectif} {cadeaux} {nouveautes} {autres} {absence} (lignes de « Pendant votre absence » qui ont quelque
+# chose à dire), {nouveautes_liste} (une ligne « nouveaute » par nouveauté montrée, config.yml retour.nouveautes-max) et
+# {absence_liste} (config.yml absence.lignes ; sans ce jeton ici, ces lignes viennent dans le chat après le retour).
 retour:
   lignes:
     - "[si {cadeaux} >= 1] &aUn cadeau vous attend."
     - "[si {cadeaux} >= 1] "
+    - "[si {absence} >= 1] &7Pendant votre absence"
+    - "{absence_liste}"
+    - "[si {absence} >= 1] "
     - "[si {nouveautes} >= 1] &7Depuis votre dernière venue"
     - "{nouveautes_liste}"
     - "[si {autres} >= 1] &7et {autres|autre nouveauté|autres nouveautés}"

@@ -47,6 +47,7 @@ public final class SHGuide extends JavaPlugin {
     private Fleche fleche;
     private Arrivee arrivee;
     private AnnonceBarre annonceBarre;
+    private Absence absence;
     private Origine origine;
     private final Annonces annonces = new Annonces();
     private final Moments moments = new Moments(this);
@@ -63,7 +64,7 @@ public final class SHGuide extends JavaPlugin {
         }
         mainThread = Thread.currentThread();
         try {
-            files = readFiles(true);
+            use(readFiles(true));
         } catch (InvalidFile e) {
             getLogger().severe(e.name + " invalide, SHGuide s'arrête : " + e.getMessage());
             getServer().getPluginManager().disablePlugin(this);
@@ -92,6 +93,7 @@ public final class SHGuide extends JavaPlugin {
         fleche = new Fleche(this);
         arrivee = new Arrivee(this);
         annonceBarre = new AnnonceBarre(this);
+        absence = new Absence(this);
         origine = new Origine(this);
         getServer().getPluginManager().registerEvents(sessions, this);
         getServer().getPluginManager().registerEvents(new GuideMenu.Listener(this), this);
@@ -155,10 +157,15 @@ public final class SHGuide extends JavaPlugin {
             messages().send(sender, "reload-erreur", "fichier", e.name, "erreur", e.getMessage());
             return false;
         }
-        files = next;
+        use(next);
         Icons.clear();
         messages().send(sender, "reload-ok");
         return true;
+    }
+
+    private void use(Files next) {
+        files = next;
+        Placeholders.keepTotals(next.settings().totalSeconds());
     }
 
     /** Fichier illisible ou incohérent, et lequel. */
@@ -360,6 +367,10 @@ public final class SHGuide extends JavaPlugin {
 
     AnnonceBarre annonceBarre() {
         return annonceBarre;
+    }
+
+    Absence absence() {
+        return absence;
     }
 
     Arrivee arrivee() {
