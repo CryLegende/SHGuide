@@ -29,10 +29,13 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
     /**
      * « barTicks » : ticks entre deux mises à jour de la barre ; « fullTicks » : temps où une étape faite la garde pleine ;
      * « time » : heure du jeu montrée au joueur tant qu'il apprend, -1 pour celle du serveur ; « whileIf » : le tutoriel
-     * s'arrête, sans rien donner, pour un joueur chez qui l'une de ces conditions est fausse.
+     * s'arrête, sans rien donner, pour un joueur chez qui l'une de ces conditions est fausse ; « firstMove » : ce qui dit que le
+     * joueur a fait le geste à apprendre, pour les chiffres du staff ; « titleDelay » : ticks entre l'annonce d'un titre
+     * (%shguide_titre%, un panneau s'efface) et ce titre.
      */
     record Tutorial(List<Step> steps, BossBar.Color color, List<String> end, String endText, int checkSeconds, int barTicks,
-                    int fullTicks, List<java.util.regex.Pattern> hidden, long time, List<String> whileIf) {
+                    int fullTicks, List<java.util.regex.Pattern> hidden, long time, List<String> whileIf,
+                    List<String> firstMove, int titleDelay) {
     }
 
     /**
@@ -41,12 +44,13 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
      * est faite. « progres » (sur « sur ») ou « progres-si » remplit la barre, voir {@link EtapeProgres}. « passe-si » : étape
      * passée sans un mot (elle ne vaut pas pour ce joueur), sa récompense est donnée quand même et « si-passee » est lancé. « titre » et « sous-titre » :
      * montrés en grand quand elle commence ; « sous-titre-ailleurs » le remplace tant que « ici-si » est faux (le joueur n'est pas
-     * là où elle se fait). « relances » : ce qui aide un joueur qui n'avance plus, voir {@link Relance}.
+     * là où elle se fait). « compteur » : la barre écrit aussi l'avancée, 8/16. « pause-apres » : secondes avant le titre de
+     * l'étape suivante, le temps que celle-ci finisse de se jouer à l'écran. « relances » : ce qui aide un joueur qui n'avance plus, voir {@link Relance}.
      */
     record Step(String id, String text, List<String> lore, List<String> doneIf, String click, String icon,
                 String target, String targetName, List<String> start, List<String> reward, String rewardText,
                 List<String> progress, double over, List<String> progressIf, List<String> skipIf, List<String> skipCommands,
-                String title, String subtitle, List<String> hereIf, String subtitleAway, List<Relance> nudges) {
+                String title, String subtitle, List<String> hereIf, String subtitleAway, boolean counted, int pause, List<Relance> nudges) {
     }
 
     /**
@@ -59,7 +63,7 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
     /** Arrivée d'un nouveau joueur dans le monde des îles : il descend doucement vers son île sous un grand titre. */
     record Arrival(String world, double height, int fallSeconds, double speed, float pitch, float endPitch, String title,
                    String subtitle, int fadeIn, int stay, int fadeOut, boolean alone, int quietSeconds, String sound,
-                   List<Timed> commands) {
+                   String bar, List<Timed> commands, List<String> waitIf, String waitBar) {
 
         /** Durée du titre, ou de la descente si elle est plus longue : les autres titres attendent jusque-là. */
         int keepTicks() {
@@ -81,7 +85,7 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
     static final AccueilConfig DISABLED = new AccueilConfig(false,
             new Stay(10, "", "", List.of(), BossBar.Color.YELLOW, "", true),
             new Tomorrow(3, "", List.of(), "", List.of(), 60, 15, BossBar.Color.BLUE),
-            new Tutorial(List.of(), BossBar.Color.GREEN, List.of(), "", 2, 4, 25, List.of(), -1, List.of()),
+            new Tutorial(List.of(), BossBar.Color.GREEN, List.of(), "", 2, 4, 25, List.of(), -1, List.of(), List.of(), 0),
             null,
             new Arrow(false, "SPECTRAL_ARROW", 0.8f, 2.2, 0.7, 6, 4, -1, 0, 0.6f, 0.35, FlecheReglages.DEFAULT));
 
@@ -104,7 +108,8 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
                 color(t.getString("couleur-barre", "GREEN")), List.copyOf(t.getStringList("fin")), t.getString("fin-texte", ""),
                 Math.max(1, t.getInt("verification-secondes", 2)), Math.max(1, t.getInt("barre-ticks", 4)),
                 Math.max(0, t.getInt("barre-pleine-ticks", 25)), hidden(t.getStringList("messages-caches")),
-                Math.max(-1, t.getLong("heure", -1)), List.copyOf(conditions(t, "", "tant-que")));
+                Math.max(-1, t.getLong("heure", -1)), List.copyOf(conditions(t, "", "tant-que")),
+                List.copyOf(conditions(t, "", "premier-geste")), Math.max(0, t.getInt("titre-attente-ticks", 0)));
         ConfigurationSection a = c.getConfigurationSection("arrivee");
         Arrival arrival = a == null || a.getString("monde", "").isEmpty() ? null : new Arrival(a.getString("monde"),
                 a.getDouble("hauteur", 18), Math.max(0, a.getInt("chute-secondes", 7)),
@@ -113,7 +118,8 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
                 a.getString("titre", ""), a.getString("sous-titre", ""), a.getInt("titre-apparition-ticks", 15),
                 a.getInt("titre-duree-ticks", 70), a.getInt("titre-disparition-ticks", 20),
                 a.getBoolean("titre-seul", true), Math.max(0, a.getInt("chat-calme", 0)), a.getString("son", ""),
-                timed(a.getStringList("commandes")));
+                a.getString("barre", ""), timed(a.getStringList("commandes")), List.copyOf(conditions(a, "", "attente-si")),
+                a.getString("attente", ""));
         ConfigurationSection f = c.getConfigurationSection("fleche");
         Arrow arrow = f == null ? DISABLED.arrow() : new Arrow(f.getBoolean("actif", true),
                 f.getString("objet", "SPECTRAL_ARROW"), (float) f.getDouble("taille", 0.8), f.getDouble("devant", 2.2),
@@ -151,6 +157,7 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
                     List.copyOf(progress), over, List.copyOf(conditions(s, id, "progres-si")),
                     List.copyOf(conditions(s, id, "passe-si")), List.copyOf(s.getStringList("si-passee")), s.getString("titre", ""), s.getString("sous-titre", ""),
                     List.copyOf(conditions(s, id, "ici-si")), s.getString("sous-titre-ailleurs", ""),
+                    s.getBoolean("compteur", false), Math.max(0, s.getInt("pause-apres", 0)),
                     nudges(id, s.getStringList("relances"))));
         }
         return List.copyOf(out);

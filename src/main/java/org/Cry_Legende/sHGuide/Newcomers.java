@@ -34,9 +34,12 @@ final class Newcomers {
 
     /**
      * « returned » : revenus un autre jour, parmi les « returnable » arrivés avant aujourd'hui ; « playing » : connectés, tutoriel
-     * en cours ; « worst » : numéro de l'étape où le plus de joueurs se sont arrêtés, 0 si personne ne s'est arrêté.
+     * en cours ; « worst » : numéro de l'étape où le plus de joueurs se sont arrêtés, 0 si personne ne s'est arrêté ; « moved » :
+     * ceux qui ont fait le premier geste (la touche du menu), parmi les « keyboards » qui en ont un, en « moveSeconds » secondes
+     * de jeu pour la moitié d'entre eux.
      */
-    record Report(int days, int total, int finished, int playing, int returnable, int returned, List<Row> rows, int worst) {
+    record Report(int days, int total, int finished, int playing, int returnable, int returned, List<Row> rows, int worst,
+                  int keyboards, int moved, int moveSeconds) {
     }
 
     /** « days » jours, aujourd'hui compris. */
@@ -55,6 +58,8 @@ final class Newcomers {
         int playing = 0;
         int returnable = 0;
         int returned = 0;
+        int keyboards = 0;
+        List<Integer> moves = new ArrayList<>();
         for (Entry e : players) {
             PlayerState s = e.state();
             LocalDate first = s.firstDay == null ? null : LocalDate.parse(s.firstDay);
@@ -62,6 +67,13 @@ final class Newcomers {
                 continue;
             }
             total++;
+            // compté depuis que le guide le mesure : un joueur d'avant n'a ni secondes ni geste
+            if ((s.tutoSeconds > 0 || s.firstMove != null) && (s.name == null || !Touches.isBedrock(s.name))) {
+                keyboards++;
+                if (s.firstMove != null) {
+                    moves.add(s.firstMove);
+                }
+            }
             if (first.isBefore(today)) {
                 returnable++;
                 returned += returned(s, first, c) ? 1 : 0;
@@ -99,7 +111,9 @@ final class Newcomers {
                 worst = i + 1;
             }
         }
-        return new Report(Math.max(1, days), total, finished, playing, returnable, returned, List.copyOf(rows), worst);
+        moves.sort(null);
+        return new Report(Math.max(1, days), total, finished, playing, returnable, returned, List.copyOf(rows), worst,
+                keyboards, moves.size(), moves.isEmpty() ? 0 : moves.get(moves.size() / 2));
     }
 
     /**

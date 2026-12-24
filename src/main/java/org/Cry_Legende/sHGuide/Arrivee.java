@@ -195,11 +195,18 @@ final class Arrivee implements Listener {
         if (!seat.addPassenger(p)) {
             plugin.getLogger().warning("Arrivée de " + p.getName() + " : montée refusée, chute lente à la place.");
         }
+        // le jeu écrit « Appuyez sur Maj pour descendre » dès qu'il voit le joueur assis : notre texte passe juste après, et y reste
+        for (long tick : new long[]{1, 3, 6}) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> bar(p, a), tick);
+        }
         double step = a.speed() / 10.0;
         long max = Math.max(40L, (long) Math.ceil(a.height() / a.speed() * 20) + 40);
         long[] elapsed = {0};
         Bukkit.getScheduler().runTaskTimer(plugin, task -> {
             elapsed[0] += 2;
+            if (elapsed[0] % 20 == 2) {
+                bar(p, a);
+            }
             boolean riding = p.isOnline() && seat.isValid() && seat.getPassengers().contains(p);
             Location at = seat.getLocation();
             if (!riding || at.getY() <= home.getY() + 0.05 || elapsed[0] >= max) {
@@ -210,6 +217,10 @@ final class Arrivee implements Listener {
                 }
                 if (p.isOnline()) {
                     p.setFallDistance(0);
+                    if (!a.bar().isEmpty()) {
+                        // posé : ce que disait la descente s'efface avec elle
+                        write(p, Component.empty());
+                    }
                     if (!riding) {
                         p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 100, 0, false, false, false));
                     }
@@ -221,6 +232,28 @@ final class Arrivee implements Listener {
             next.setY(Math.max(home.getY(), at.getY() - step));
             seat.teleport(next, io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
         }, 10L, 2L);
+    }
+
+    /** « barre » : ce qui s'écrit au-dessus de la barre d'objets pendant la descente. */
+    private void bar(Player p, AccueilConfig.Arrival a) {
+        if (!a.bar().isEmpty() && p.isOnline() && landing(p)) {
+            write(p, Messages.chat(p, Messages.replace(a.bar(), "joueur", p.getName())));
+        }
+    }
+
+    /** « attente » : ce qui s'écrit au-dessus de la barre d'objets tant que l'île se prépare. */
+    void waiting(Player p, AccueilConfig.Arrival a) {
+        if (!a.waitBar().isEmpty()) {
+            write(p, Messages.chat(p, Messages.replace(a.waitBar(), "joueur", p.getName())));
+        }
+    }
+
+    private void write(Player p, Component text) {
+        if (alone != null) {
+            alone.bar(p, text);
+        } else {
+            p.sendActionBar(text);
+        }
     }
 
     /** Titre de l'arrivée, seul à l'écran jusqu'à la fin de la descente si « titre-seul ». */

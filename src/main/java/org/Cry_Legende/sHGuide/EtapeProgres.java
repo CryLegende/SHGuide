@@ -35,6 +35,11 @@ final class EtapeProgres {
         return OptionalDouble.of(ok / (double) conditions.size());
     }
 
+    /** L'avancée brute écrite comme le joueur la compte : 8 sur 16. */
+    static int count(AccueilConfig.Step st, double raw) {
+        return (int) Math.floor(clamp(raw) * st.over() + 1e-6);
+    }
+
     /** Part parcourue depuis le début de l'étape, où l'avancée brute valait « base ». */
     static float since(double raw, double base) {
         if (base >= 1) {

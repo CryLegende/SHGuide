@@ -93,6 +93,27 @@ class AccueilEtapesTest {
     }
 
     @Test
+    void leCompteurDeLaBarre() {
+        AccueilConfig c = read("""
+                    generateur:
+                      fait-si: ["%f% == oui"]
+                      progres: "%p%"
+                      sur: 16
+                      compteur: true
+                      pause-apres: 8
+                  titre-attente-ticks: 8
+                  premier-geste: ["%touche% == oui"]
+                """);
+        AccueilConfig.Step st = c.tutorial().steps().getFirst();
+        assertTrue(st.counted());
+        assertEquals(8, st.pause());
+        assertEquals(8, c.tutorial().titleDelay());
+        assertEquals(List.of("%touche% == oui"), c.tutorial().firstMove());
+        assertEquals(7, EtapeProgres.count(st, EtapeProgres.raw(st, text -> "7").getAsDouble()));
+        assertEquals(16, EtapeProgres.count(st, EtapeProgres.raw(st, text -> "40").getAsDouble()));
+    }
+
+    @Test
     void laToucheDuJoueur() {
         assertEquals("Touche F ici", Touches.plain("Touche {touche:key.swapOffhand} ici"));
         assertEquals("key.inconnue", Touches.plain("{touche:key.inconnue}"));

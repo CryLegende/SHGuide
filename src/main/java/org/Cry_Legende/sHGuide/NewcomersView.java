@@ -98,13 +98,17 @@ final class NewcomersView implements Listener {
         t.put("revenus", Integer.toString(r.returned()));
         t.put("revenables", Integer.toString(r.returnable()));
         t.put("revenus_pct", Integer.toString(Newcomers.percent(r.returned(), r.returnable())));
+        t.put("claviers", Integer.toString(r.keyboards()));
+        t.put("geste", Integer.toString(r.moved()));
+        t.put("geste_pct", Integer.toString(Newcomers.percent(r.moved(), r.keyboards())));
+        t.put("geste_temps", Accueil.clock(r.moveSeconds()));
         return new Texte.Contexte(t, Map.of(), Map.of(), text -> text, plugin.menus().bar());
     }
 
     private Texte.Contexte step(Newcomers.Report r, Newcomers.Row row) {
         Map<String, String> t = new HashMap<>();
         t.put("numero", Integer.toString(row.number()));
-        t.put("texte", Texte.strip(row.step().text()));
+        t.put("texte", Texte.strip(Touches.plain(row.step().text())));
         t.put("faite", Integer.toString(row.done()));
         t.put("faite_pct", Integer.toString(Newcomers.percent(row.done(), r.total())));
         t.put("arretes", Integer.toString(row.stopped()));

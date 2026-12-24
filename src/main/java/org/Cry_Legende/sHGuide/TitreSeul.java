@@ -69,6 +69,12 @@ final class TitreSeul extends PacketListenerAbstract {
         }
     }
 
+    /** Au-dessus de la barre d'objets, sans repasser par cette garde : la descente y écrit pendant le silence. */
+    void bar(Player p, Component text) {
+        PacketEvents.getAPI().getPlayerManager().getUser(p).sendPacketSilently(
+                new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerActionBar(text));
+    }
+
     /** Les messages écartés pendant le tutoriel (accueil.tutoriel.messages-caches). */
     void hide(java.util.List<java.util.regex.Pattern> patterns) {
         hidden = patterns;

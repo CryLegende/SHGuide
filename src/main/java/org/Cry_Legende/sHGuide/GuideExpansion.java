@@ -87,6 +87,8 @@ final class GuideExpansion extends PlaceholderExpansion {
                 return Accueil.stayActive(s.state, ac, plugin.today())
                         ? Accueil.clock(ac.stay().minutes() * 60 - s.state.staySeconds) : "";
             }
+            case "titre":
+                return plugin.accueil().titleShown(player.getUniqueId()) ? "oui" : "non";
             case "tutoriel":
                 return Accueil.tutorialActive(s.state, plugin.settings().accueil()) ? "oui" : "non";
             case "tutoriel_fini":

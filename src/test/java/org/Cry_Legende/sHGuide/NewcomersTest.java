@@ -84,6 +84,30 @@ class NewcomersTest {
     }
 
     @Test
+    void whoPressedTheMenuKey() {
+        List<Newcomers.Entry> all = new ArrayList<>();
+        int[] seconds = {12, 40, 200};
+        for (int i = 0; i < seconds.length; i++) {
+            Newcomers.Entry e = player("Touche" + i, "2026-12-22", "2026-12-22", 0, false);
+            e.state().tutoSeconds = seconds[i];
+            e.state().firstMove = seconds[i];
+            all.add(e);
+        }
+        Newcomers.Entry never = player("Jamais", "2026-12-22", "2026-12-22", 0, false);
+        never.state().tutoSeconds = 300;
+        all.add(never);
+        // sans clavier, ou venu avant que le guide le mesure : ni pour ni contre
+        Newcomers.Entry bedrock = player(".Steve", "2026-12-22", "2026-12-22", 0, false);
+        bedrock.state().tutoSeconds = 300;
+        all.add(bedrock);
+        all.add(player("Avant", "2026-12-22", "2026-12-22", 0, false));
+        Newcomers.Report r = Newcomers.of(all, config(), TODAY, 7);
+        assertEquals(4, r.keyboards());
+        assertEquals(3, r.moved());
+        assertEquals(40, r.moveSeconds());
+    }
+
+    @Test
     void emptyWeek() {
         Newcomers.Report r = Newcomers.of(List.of(), config(), TODAY, 7);
         assertEquals(0, r.total());

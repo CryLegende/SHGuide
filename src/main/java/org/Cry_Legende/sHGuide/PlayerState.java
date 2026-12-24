@@ -56,6 +56,10 @@ public final class PlayerState {
     public Double tutoBase;
     /** Tutoriel fini (ou jamais commencé pour un ancien joueur). */
     public boolean tutoFinished;
+    /** Secondes de jeu dans le tutoriel, comptées jusqu'au premier geste (« premier-geste », la touche du menu). */
+    public int tutoSeconds;
+    /** Ces secondes au moment du premier geste ; null tant qu'il ne l'a pas fait. */
+    public Integer firstMove;
     /** « tant-que » est faux : ce joueur n'a plus besoin du tutoriel. Relu à chaque connexion, jamais enregistré. */
     public transient boolean tutoOver;
     /** Séquence d'arrivée sur l'île déjà jouée. */

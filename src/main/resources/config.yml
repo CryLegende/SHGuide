@@ -521,12 +521,19 @@ moments:
 #   #   relances     pour un joueur qui n'avance plus, « secondes action », l'AFK ne compte pas : « 15 titre » remontre le titre,
 #   #                « 30 barre texte » écrit au-dessus de la barre d'objets, « 45 [console] commande » lance une commande
 #   #   Dans texte, titre, sous-titre et relances, {touche:key.swapOffhand} écrit la touche que ce joueur a réglée.
+#   #   compteur     true : la barre écrit aussi où il en est, « 8/16 » (avec « progres » et « sur »)
+#   #   pause-apres  secondes avant le titre de l'étape suivante, quand celle-ci finit par quelque chose à regarder
 #   tutoriel:
 #     couleur-barre: GREEN
 #     verification-secondes: 2
 #     # Ticks entre deux mises à jour de la barre, et temps où elle reste pleine quand une étape vient d'être faite.
 #     barre-ticks: 4
 #     barre-pleine-ticks: 25
+#     # Ticks entre %shguide_titre% à « oui » et le titre d'une étape : un panneau qui le gêne a le temps de s'effacer. 0 : aucun.
+#     titre-attente-ticks: 0
+#     # Le geste que le tutoriel apprend en premier : conditions vraies quand le joueur l'a fait. /shguide newcomers dit combien
+#     # l'ont fait, et en combien de temps. Vide : pas compté.
+#     premier-geste: []
 #     # Messages du serveur que le joueur ne reçoit pas tant qu'il est dans le tutoriel : le début exact de chacun, sans
 #     # couleurs, majuscules ignorées (expressions régulières, demande packetevents). Pour les rappels et les annonces, jamais
 #     # une réponse ni un mot qu'un joueur pourrait écrire. Une annonce qui sait se taire à la source vaut mieux.
@@ -656,6 +663,13 @@ moments:
 #     titre-apparition-ticks: 15
 #     titre-duree-ticks: 100
 #     titre-disparition-ticks: 25
+#     # Écrit au-dessus de la barre d'objets pendant la descente, à la place de « Appuyez sur Maj pour descendre » du jeu.
+#     # Vide : le message du jeu.
+#     barre: ""
+#     # Avant l'arrivée, tant que ces conditions sont vraies (son île est dans une file de création, par exemple), « attente »
+#     # s'écrit au même endroit et les titres du tutoriel patientent. Vide : rien.
+#     attente-si: []
+#     attente: ""
 #     # Pendant la descente, les titres des autres plugins ne s'affichent pas (demande packetevents).
 #     titre-seul: true
 #     son: "minecraft:ui.toast.challenge_complete"
