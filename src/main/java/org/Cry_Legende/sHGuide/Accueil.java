@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHGuide;
 
 import net.kyori.adventure.bossbar.BossBar;
+import org.Cry_Legende.socle.DialogBlindness;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
