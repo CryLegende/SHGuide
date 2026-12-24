@@ -90,11 +90,11 @@ final class GuideExpansion extends PlaceholderExpansion {
             case "titre":
                 return plugin.accueil().titleShown(player.getUniqueId()) ? "oui" : "non";
             case "tutoriel":
-                return Accueil.tutorialActive(s.state, plugin.settings().accueil()) ? "oui" : "non";
+                return plugin.accueil().learning(player.getUniqueId(), s.state, plugin.settings().accueil()) ? "oui" : "non";
             case "tutoriel_fini":
                 return s.state.tutoFinished ? "oui" : "non";
             case "tutoriel_etape":
-                return Accueil.tutorialActive(s.state, plugin.settings().accueil())
+                return plugin.accueil().learning(player.getUniqueId(), s.state, plugin.settings().accueil())
                         ? Integer.toString(Accueil.stepNumber(s.state, plugin.settings().accueil())) : "0";
             case "tutoriel_total":
                 return Integer.toString(plugin.settings().accueil().tutorial().steps().size());

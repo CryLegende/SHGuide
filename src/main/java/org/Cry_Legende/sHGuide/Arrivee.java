@@ -69,6 +69,19 @@ final class Arrivee implements Listener {
         }
     }
 
+    /**
+     * Les bulles « Nouvelle(s) recette(s) » du jeu cachent la barre de l'étape à chaque nouvel objet : pas pendant le tutoriel. Les
+     * recettes sont apprises quand même, le livre vert les montre.
+     */
+    @EventHandler
+    public void onRecipe(org.bukkit.event.player.PlayerRecipeDiscoverEvent e) {
+        Sessions.Session s = plugin.sessions().get(e.getPlayer().getUniqueId());
+        AccueilConfig c = plugin.settings().accueil();
+        if (c.enabled() && (s == null ? !e.getPlayer().hasPlayedBefore() : plugin.accueil().learning(e.getPlayer().getUniqueId(), s.state, c))) {
+            e.shouldShowNotification(false);
+        }
+    }
+
     /** « heure » : un débutant voit son île en plein jour, même la nuit. Un joueur qui a réglé son heure la garde. */
     private void daylight(Player p, boolean now, long time) {
         if (now && time >= 0) {

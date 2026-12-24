@@ -636,6 +636,14 @@ moments:
 #         clic: "spawn"
 #         recompense:
 #           - "[console] shprogress progress {joueur} premiers-pas/codex 1"
+#     # Dernière étape faite : « fin » est lancé (le cadeau), « fin-titre » et « fin-sous-titre » se montrent en grand, puis rien
+#     # d'autre ne vient pendant « fin-calme » secondes, et tant qu'une fenêtre ou un menu est à l'écran : le joueur compte encore
+#     # comme dans le tutoriel (%shguide_tutoriel%, %shguide_titre%, messages-caches). Après, « fin-ensuite » est lancé, et le
+#     # cadeau de demain annoncé ; un joueur parti entre-temps ne le reçoit pas : des messages, jamais un cadeau. 0 : tout à la suite.
+#     fin-calme: 0
+#     fin-titre: ""
+#     fin-sous-titre: ""
+#     fin-ensuite: []
 #     # Cadeau de fin, écrit dans l'écran des premiers pas, et commandes lancées à la fin.
 #     fin-texte: "1 LuckyBlock Jaune"
 #     fin:

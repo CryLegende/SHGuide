@@ -31,11 +31,12 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
      * « time » : heure du jeu montrée au joueur tant qu'il apprend, -1 pour celle du serveur ; « whileIf » : le tutoriel
      * s'arrête, sans rien donner, pour un joueur chez qui l'une de ces conditions est fausse ; « firstMove » : ce qui dit que le
      * joueur a fait le geste à apprendre, pour les chiffres du staff ; « titleDelay » : ticks entre l'annonce d'un titre
-     * (%shguide_titre%, un panneau s'efface) et ce titre.
+     * (%shguide_titre%, un panneau s'efface) et ce titre ; « calm » : secondes, au moins, avant « endAfter », où rien d'autre que la
+     * fin (« end », son titre, sa fenêtre) ne vient au joueur.
      */
     record Tutorial(List<Step> steps, BossBar.Color color, List<String> end, String endText, int checkSeconds, int barTicks,
                     int fullTicks, List<java.util.regex.Pattern> hidden, long time, List<String> whileIf,
-                    List<String> firstMove, int titleDelay) {
+                    List<String> firstMove, int titleDelay, int calm, String endTitle, String endSubtitle, List<String> endAfter) {
     }
 
     /**
@@ -85,7 +86,8 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
     static final AccueilConfig DISABLED = new AccueilConfig(false,
             new Stay(10, "", "", List.of(), BossBar.Color.YELLOW, "", true),
             new Tomorrow(3, "", List.of(), "", List.of(), 60, 15, BossBar.Color.BLUE),
-            new Tutorial(List.of(), BossBar.Color.GREEN, List.of(), "", 2, 4, 25, List.of(), -1, List.of(), List.of(), 0),
+            new Tutorial(List.of(), BossBar.Color.GREEN, List.of(), "", 2, 4, 25, List.of(), -1, List.of(), List.of(), 0, 0,
+                    "", "", List.of()),
             null,
             new Arrow(false, "SPECTRAL_ARROW", 0.8f, 2.2, 0.7, 6, 4, -1, 0, 0.6f, 0.35, FlecheReglages.DEFAULT));
 
@@ -109,7 +111,9 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
                 Math.max(1, t.getInt("verification-secondes", 2)), Math.max(1, t.getInt("barre-ticks", 4)),
                 Math.max(0, t.getInt("barre-pleine-ticks", 25)), hidden(t.getStringList("messages-caches")),
                 Math.max(-1, t.getLong("heure", -1)), List.copyOf(conditions(t, "", "tant-que")),
-                List.copyOf(conditions(t, "", "premier-geste")), Math.max(0, t.getInt("titre-attente-ticks", 0)));
+                List.copyOf(conditions(t, "", "premier-geste")), Math.max(0, t.getInt("titre-attente-ticks", 0)),
+                Math.max(0, t.getInt("fin-calme", 0)), t.getString("fin-titre", ""), t.getString("fin-sous-titre", ""),
+                List.copyOf(t.getStringList("fin-ensuite")));
         ConfigurationSection a = c.getConfigurationSection("arrivee");
         Arrival arrival = a == null || a.getString("monde", "").isEmpty() ? null : new Arrival(a.getString("monde"),
                 a.getDouble("hauteur", 18), Math.max(0, a.getInt("chute-secondes", 7)),

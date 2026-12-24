@@ -36,10 +36,11 @@ final class Newcomers {
      * « returned » : revenus un autre jour, parmi les « returnable » arrivés avant aujourd'hui ; « playing » : connectés, tutoriel
      * en cours ; « worst » : numéro de l'étape où le plus de joueurs se sont arrêtés, 0 si personne ne s'est arrêté ; « moved » :
      * ceux qui ont fait le premier geste (la touche du menu), parmi les « keyboards » qui en ont un, en « moveSeconds » secondes
-     * de jeu pour la moitié d'entre eux.
+     * de jeu pour la moitié d'entre eux ; « before » : venus avant que le guide mesure ce geste, comptés nulle part ailleurs (leur
+     * tutoriel n'était pas celui-ci).
      */
     record Report(int days, int total, int finished, int playing, int returnable, int returned, List<Row> rows, int worst,
-                  int keyboards, int moved, int moveSeconds) {
+                  int keyboards, int moved, int moveSeconds, int before) {
     }
 
     /** « days » jours, aujourd'hui compris. */
@@ -59,6 +60,8 @@ final class Newcomers {
         int returnable = 0;
         int returned = 0;
         int keyboards = 0;
+        int before = 0;
+        boolean measured = !c.tutorial().firstMove().isEmpty();
         List<Integer> moves = new ArrayList<>();
         for (Entry e : players) {
             PlayerState s = e.state();
@@ -66,9 +69,12 @@ final class Newcomers {
             if (first == null || first.isBefore(since) || first.isAfter(today)) {
                 continue;
             }
+            if (measured && s.tutoSeconds == 0 && s.firstMove == null) {
+                before++;
+                continue;
+            }
             total++;
-            // compté depuis que le guide le mesure : un joueur d'avant n'a ni secondes ni geste
-            if ((s.tutoSeconds > 0 || s.firstMove != null) && (s.name == null || !Touches.isBedrock(s.name))) {
+            if (measured && (s.name == null || !Touches.isBedrock(s.name))) {
                 keyboards++;
                 if (s.firstMove != null) {
                     moves.add(s.firstMove);
@@ -113,7 +119,7 @@ final class Newcomers {
         }
         moves.sort(null);
         return new Report(Math.max(1, days), total, finished, playing, returnable, returned, List.copyOf(rows), worst,
-                keyboards, moves.size(), moves.isEmpty() ? 0 : moves.get(moves.size() / 2));
+                keyboards, moves.size(), moves.isEmpty() ? 0 : moves.get(moves.size() / 2), before);
     }
 
     /**

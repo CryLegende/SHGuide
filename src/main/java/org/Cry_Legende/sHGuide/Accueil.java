@@ -55,6 +55,8 @@ final class Accueil {
     /** Jusqu'à quand un titre est à l'écran (%shguide_titre%). Lu par le fil de SHTab. */
     private final Map<UUID, Long> titleUntil = new java.util.concurrent.ConcurrentHashMap<>();
     private static final long TITLE_MILLIS = 4500;
+    /** Tutoriel tout juste fini : heure à partir de laquelle ce qui attendait peut venir, une fois sa dernière fenêtre refermée. */
+    private final Map<UUID, Long> ending = new java.util.concurrent.ConcurrentHashMap<>();
     /** Posée par nos plugins tant qu'une de leurs fenêtres est à l'écran (DialogBlindness). */
     private static final org.bukkit.NamespacedKey WINDOW = java.util.Objects.requireNonNull(
             org.bukkit.NamespacedKey.fromString("skyhand:dialogue_aveugle"));
@@ -78,6 +80,16 @@ final class Accueil {
 
     static boolean tutorialActive(PlayerState s, AccueilConfig c) {
         return c.enabled() && s.firstDay != null && !s.tutoFinished && !s.tutoOver && !c.tutorial().steps().isEmpty();
+    }
+
+    /** Le joueur est dans le tutoriel, ou en lit la fin : ce qui n'en fait pas partie attend. Lu par les fils des variables. */
+    boolean learning(UUID id, PlayerState s, AccueilConfig c) {
+        return ending.containsKey(id) || tutorialActive(s, c);
+    }
+
+    /** La dernière étape vient d'être faite, le joueur lit encore ce qui va avec. */
+    boolean ending(UUID id) {
+        return ending.containsKey(id);
     }
 
     /** « tant-que » : relu à la connexion puis à chaque vérification, tant que le tutoriel n'est pas fini. */
@@ -164,12 +176,13 @@ final class Accueil {
         waitingTitles.remove(id);
         notBefore.remove(id);
         titleUntil.remove(id);
+        ending.remove(id);
     }
 
     /** Un titre du tutoriel est à l'écran, ou va s'y mettre : ce qui le gênerait (le panneau de droite) s'efface. */
     boolean titleShown(UUID id) {
         Long until = titleUntil.get(id);
-        return until != null && System.currentTimeMillis() < until;
+        return ending.containsKey(id) || until != null && System.currentTimeMillis() < until;
     }
 
     /** Le joueur vient de se poser sur son île : le titre de son étape, retenu pendant la descente, se montre. */
@@ -227,10 +240,14 @@ final class Accueil {
     private void show(Player p, AccueilConfig.Step st) {
         String subtitle = st.subtitleAway().isEmpty() || here(st, Placeholders.of(p)) ? st.subtitle() : st.subtitleAway();
         if (!st.title().isEmpty() || !subtitle.isEmpty()) {
-            p.showTitle(net.kyori.adventure.title.Title.title(Messages.chat(p, st.title()), Messages.chat(p, subtitle),
-                    net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(300), java.time.Duration.ofMillis(3500),
-                            java.time.Duration.ofMillis(700))));
+            big(p, st.title(), subtitle);
         }
+    }
+
+    private static void big(Player p, String title, String subtitle) {
+        p.showTitle(net.kyori.adventure.title.Title.title(Messages.chat(p, title), Messages.chat(p, subtitle),
+                net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(300), java.time.Duration.ofMillis(3500),
+                        java.time.Duration.ofMillis(700))));
     }
 
     /** Encore au spawn, son île se prépare (« attente-si », plusieurs nouveaux à la fois) : il le lit, et les titres patientent. */
@@ -334,7 +351,12 @@ final class Accueil {
                 }
             }
             if (second) {
-                plugin.arrivee().learning(p, tutorialActive(s.state, c));
+                Long calm = ending.get(p.getUniqueId());
+                if (calm != null && now >= calm && !reading(p)) {
+                    ending.remove(p.getUniqueId());
+                    afterEnd(p, s, c);
+                }
+                plugin.arrivee().learning(p, learning(p.getUniqueId(), s.state, c));
             }
             if (bar || check) {
                 tickTutorial(p, s, c, now, check);
@@ -371,7 +393,7 @@ final class Accueil {
         }
         int total = st.minutes() * 60;
         int left = total - s.state.staySeconds;
-        if (left > 0 && !st.barInTutorial() && tutorialActive(s.state, c)) {
+        if (left > 0 && !st.barInTutorial() && learning(p.getUniqueId(), s.state, c)) {
             // une seule barre à la fois pour un débutant : le temps restant se lit ailleurs (%shguide_accueil_temps%)
             hide(stayBars, p);
             return;
@@ -393,11 +415,13 @@ final class Accueil {
         s.dirty = true;
         hide(stayBars, p);
         Messages m = plugin.messages();
-        m.send(p, message, "gain", st.text(), "minutes", Integer.toString(st.minutes()));
-        m.sendClickable(p, "retour.bouton-cadeau", "guide recompenses");
+        if (!m.text("chat." + message).isBlank()) {
+            m.send(p, message, "gain", st.text(), "minutes", Integer.toString(st.minutes()));
+            m.sendClickable(p, "retour.bouton-cadeau", "guide recompenses");
+        }
         plugin.sound(p, "cadeau");
         // pendant le tutoriel, une consigne à la fois : l'annonce attend la fin (finish)
-        if (!tutorialActive(s.state, c)) {
+        if (!learning(p.getUniqueId(), s.state, c)) {
             announceTomorrow(p, s, c, today);
         }
         plugin.moments().fire(p, Moments.CADEAU_PRET, Map.of("cadeaux", Integer.toString(s.state.pending.size())));
@@ -548,14 +572,45 @@ final class Accueil {
     private void finish(Player p, Sessions.Session s, AccueilConfig c) {
         s.state.tutoFinished = true;
         s.dirty = true;
+        AccueilConfig.Tutorial t = c.tutorial();
         plugin.fleche().setTarget(p, null, "");
-        plugin.runCommands(p, c.tutorial().end());
+        if (t.calm() > 0) {
+            // posé avant les commandes : les autres plugins voient encore le tutoriel, et se taisent
+            ending.put(p.getUniqueId(), System.currentTimeMillis() + t.calm() * 1000L);
+        }
+        plugin.runCommands(p, t.end());
+        if (!t.endTitle().isEmpty() || !t.endSubtitle().isEmpty()) {
+            endTitle(p, t, Math.max(1, t.titleDelay()), 0);
+        }
         plugin.messages().send(p, "tutoriel-fini");
+        plugin.sound(p, "tutoriel-fin");
+        plugin.moments().fire(p, Moments.TUTORIEL_FINI, Map.of());
+        if (t.calm() == 0) {
+            afterEnd(p, s, c);
+        }
+    }
+
+    /** Le grand titre de la fin, dès que l'écran est libre ; plus de 4 secondes après, la dernière fenêtre le dit déjà. */
+    private void endTitle(Player p, AccueilConfig.Tutorial t, int delay, int waited) {
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline() || waited > 80) {
+                return;
+            }
+            if (reading(p)) {
+                endTitle(p, t, 5, waited + 5);
+            } else {
+                big(p, t.endTitle(), t.endSubtitle());
+            }
+        }, delay);
+    }
+
+    /** « fin-ensuite » et l'annonce du cadeau de demain : la fin du tutoriel est lue, sa fenêtre est refermée. */
+    private void afterEnd(Player p, Sessions.Session s, AccueilConfig c) {
+        plugin.runCommands(p, c.tutorial().endAfter());
         if (s.state.welcome.contains("rester")) {
             announceTomorrow(p, s, c, plugin.today());
         }
-        plugin.sound(p, "tutoriel-fin");
-        plugin.moments().fire(p, Moments.TUTORIEL_FINI, Map.of());
+        plugin.sessions().refresh(p);
     }
 
     private void showStep(Player p, AccueilConfig c, AccueilConfig.Step st, int n, float progress, OptionalDouble raw) {

@@ -75,7 +75,7 @@ final class NewcomersView implements Listener {
                 return;
             }
             plugin.sync(() -> {
-                if (report.rows().isEmpty() || report.total() == 0) {
+                if (report.rows().isEmpty() || report.total() + report.before() == 0) {
                     plugin.messages().send(to, "nouveaux-aucun", "jours", Integer.toString(period));
                 } else if (to instanceof Player p) {
                     if (p.isOnline()) {
@@ -98,6 +98,7 @@ final class NewcomersView implements Listener {
         t.put("revenus", Integer.toString(r.returned()));
         t.put("revenables", Integer.toString(r.returnable()));
         t.put("revenus_pct", Integer.toString(Newcomers.percent(r.returned(), r.returnable())));
+        t.put("avant", Integer.toString(r.before()));
         t.put("claviers", Integer.toString(r.keyboards()));
         t.put("geste", Integer.toString(r.moved()));
         t.put("geste_pct", Integer.toString(Newcomers.percent(r.moved(), r.keyboards())));

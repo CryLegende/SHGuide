@@ -101,10 +101,36 @@ class NewcomersTest {
         bedrock.state().tutoSeconds = 300;
         all.add(bedrock);
         all.add(player("Avant", "2026-12-22", "2026-12-22", 0, false));
-        Newcomers.Report r = Newcomers.of(all, config(), TODAY, 7);
+        YamlConfiguration measured = new YamlConfiguration();
+        measured.set("tutoriel.etapes.menu.fait-si", List.of("a == b"));
+        measured.set("tutoriel.premier-geste", List.of("a == b"));
+        Newcomers.Report r = Newcomers.of(all, AccueilConfig.read(measured), TODAY, 7);
         assertEquals(4, r.keyboards());
         assertEquals(3, r.moved());
         assertEquals(40, r.moveSeconds());
+    }
+
+    @Test
+    void thoseFromBeforeTheMeasureDoNotCount() {
+        YamlConfiguration c = new YamlConfiguration();
+        c.set("tutoriel.etapes.menu.fait-si", List.of("a == b"));
+        c.set("tutoriel.premier-geste", List.of("a == b"));
+        List<Newcomers.Entry> all = new ArrayList<>();
+        // l'ancien tutoriel : ni secondes ni geste, et pas la nouvelle étape
+        all.add(player("Avant", "2026-12-22", "2026-12-22", 900, false, "arbre", "generateur"));
+        Newcomers.Entry stopped = player("Parti", "2026-12-23", "2026-12-23", 30, false);
+        stopped.state().tutoSeconds = 30;
+        all.add(stopped);
+        Newcomers.Entry done = player("Fait", "2026-12-23", "2026-12-23", 90, false, "menu");
+        done.state().tutoSeconds = 9;
+        done.state().firstMove = 9;
+        all.add(done);
+        Newcomers.Report r = Newcomers.of(all, AccueilConfig.read(c), TODAY, 7);
+        assertEquals(2, r.total());
+        assertEquals(1, r.before());
+        assertEquals(1, r.rows().get(0).stopped());
+        assertEquals(2, r.keyboards());
+        assertEquals(1, r.moved());
     }
 
     @Test

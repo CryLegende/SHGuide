@@ -160,7 +160,7 @@ nouveaux:
   titre: "&8&lJake &8| Nouveaux joueurs"
   # {jours} {total} {finis} {finis_pct} {en_cours} {revenus} {revenables} (arrivés avant aujourd'hui) {revenus_pct}
   # {geste} {geste_pct} : ont fait le « premier-geste » du tutoriel, parmi {claviers} (Bedrock non compté) ; {geste_temps} : temps
-  # de jeu avant ce geste, pour la moitié d'entre eux
+  # de jeu avant ce geste, pour la moitié d'entre eux ; {avant} : venus avant que le guide mesure ce geste, ils ne comptent pas
   resume:
     nom: "&eNouveaux joueurs"
     lore:
@@ -175,6 +175,9 @@ nouveaux:
       - "[si {en_cours} >= 1]  &e• &f{en_cours} &7en train de le faire"
       - "[si {claviers} >= 1]  &d• &f{geste_pct} % &7ont ouvert le menu avec la"
       - "[si {claviers} >= 1]     &7touche, la moitié en moins de &f{geste_temps}"
+      - "[si {avant} >= 1]"
+      - "[si {avant} >= 1] &8{avant} autres sont venus avant ce"
+      - "[si {avant} >= 1] &8tutoriel, ils ne sont pas comptés."
   # {numero} {texte} {faite} {faite_pct} {arretes} {arretes_pct} {courts} (moins d'une minute de jeu, sans compter l'AFK)
   # {revenus} (revenus un autre jour sans faire l'étape) ; {pseudos}, seul sur sa ligne : les derniers arrêtés ici
   etape:
@@ -215,6 +218,7 @@ nouveaux:
       - "&7&l« &e&lSHGuide &8&l» &e{total|nouveau joueur|nouveaux joueurs} &7ces {jours} derniers jours, {finis} ont fini le tutoriel ({finis_pct} %), {en_cours} le font en ce moment"
       - "&7Revenus un autre jour : {revenus} des {revenables} arrivés avant aujourd'hui ({revenus_pct} %)"
       - "[si {claviers} >= 1] &7Menu ouvert avec la touche : {geste} sur {claviers} ({geste_pct} %), la moitié en moins de {geste_temps} de jeu"
+      - "[si {avant} >= 1] &7{avant} autres sont venus avant ce tutoriel : ils ne sont pas comptés"
     etape:
       - "&7{numero}. {texte} : &c{arretes} &7arrêtés ici ({arretes_pct} %), {courts} après moins d'une minute, étape faite par &a{faite} &7({faite_pct} %)"
       - "[si {pire} == oui] &c   C'est l'étape qui perd le plus de monde."
