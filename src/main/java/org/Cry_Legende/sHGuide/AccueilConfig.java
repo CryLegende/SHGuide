@@ -13,8 +13,12 @@ import java.util.Locale;
  */
 record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tutorial, Arrival arrival, Arrow arrow) {
 
-    /** Cadeau donné après « minutes » de jeu, compté seulement quand « compte-si » est vrai (pas AFK). */
-    record Stay(int minutes, String countIf, String text, List<String> commands, BossBar.Color color) {
+    /**
+     * Cadeau donné après « minutes » de jeu, compté seulement quand « compte-si » est vrai (pas AFK), ou dès que l'étape
+     * « fromStep » du tutoriel commence si elle vient avant. « barInTutorial » : sa barre s'affiche aussi pendant le tutoriel.
+     */
+    record Stay(int minutes, String countIf, String text, List<String> commands, BossBar.Color color, String fromStep,
+                boolean barInTutorial) {
     }
 
     /** Cadeau du lendemain : à prendre du jour suivant le premier jour jusqu'à « jours » jours après. */
@@ -22,24 +26,39 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
                     int barSeconds, BossBar.Color color) {
     }
 
-    /** « barTicks » : ticks entre deux mises à jour de la barre ; « fullTicks » : temps où une étape faite la garde pleine. */
+    /**
+     * « barTicks » : ticks entre deux mises à jour de la barre ; « fullTicks » : temps où une étape faite la garde pleine ;
+     * « time » : heure du jeu montrée au joueur tant qu'il apprend, -1 pour celle du serveur.
+     */
     record Tutorial(List<Step> steps, BossBar.Color color, List<String> end, String endText, int checkSeconds, int barTicks,
-                    int fullTicks) {
+                    int fullTicks, List<java.util.regex.Pattern> hidden, long time) {
     }
 
     /**
      * Étape du tutoriel : faite quand toutes les conditions de « fait-si » sont vraies. « cible » (monde x y z, avec
      * placeholders) donne la flèche ; « debut » est lancé quand l'étape devient la suivante, « recompense » quand elle
-     * est faite. « progres » (sur « sur ») ou « progres-si » remplit la barre, voir {@link EtapeProgres}.
+     * est faite. « progres » (sur « sur ») ou « progres-si » remplit la barre, voir {@link EtapeProgres}. « passe-si » : étape
+     * passée sans un mot (elle ne vaut pas pour ce joueur), sa récompense est donnée quand même et « si-passee » est lancé. « titre » et « sous-titre » :
+     * montrés en grand quand elle commence ; « sous-titre-ailleurs » le remplace tant que « ici-si » est faux (le joueur n'est pas
+     * là où elle se fait). « relances » : ce qui aide un joueur qui n'avance plus, voir {@link Relance}.
      */
     record Step(String id, String text, List<String> lore, List<String> doneIf, String click, String icon,
                 String target, String targetName, List<String> start, List<String> reward, String rewardText,
-                List<String> progress, double over, List<String> progressIf) {
+                List<String> progress, double over, List<String> progressIf, List<String> skipIf, List<String> skipCommands,
+                String title, String subtitle, List<String> hereIf, String subtitleAway, List<Relance> nudges) {
+    }
+
+    /**
+     * Aide lancée après « seconds » secondes sans avancer dans l'étape (l'AFK ne compte pas) : « titre » remontre le titre de
+     * l'étape, « barre texte » écrit au-dessus de la barre d'objets, le reste est une commande.
+     */
+    record Relance(int seconds, String action) {
     }
 
     /** Arrivée d'un nouveau joueur dans le monde des îles : il descend doucement vers son île sous un grand titre. */
-    record Arrival(String world, double height, int fallSeconds, double speed, float pitch, String title, String subtitle,
-                   int fadeIn, int stay, int fadeOut, boolean alone, String sound, List<Timed> commands) {
+    record Arrival(String world, double height, int fallSeconds, double speed, float pitch, float endPitch, String title,
+                   String subtitle, int fadeIn, int stay, int fadeOut, boolean alone, int quietSeconds, String sound,
+                   List<Timed> commands) {
 
         /** Durée du titre, ou de la descente si elle est plus longue : les autres titres attendent jusque-là. */
         int keepTicks() {
@@ -55,10 +74,13 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
                  double arrivedDistance, int glowColor, float yawOffset, float labelScale, double labelAbove, FlecheReglages tuning) {
     }
 
+    /** « regard-final » absent : le joueur garde le regard de la descente. */
+    static final double NO_LOOK = 1000;
+
     static final AccueilConfig DISABLED = new AccueilConfig(false,
-            new Stay(10, "", "", List.of(), BossBar.Color.YELLOW),
+            new Stay(10, "", "", List.of(), BossBar.Color.YELLOW, "", true),
             new Tomorrow(3, "", List.of(), "", List.of(), 60, 15, BossBar.Color.BLUE),
-            new Tutorial(List.of(), BossBar.Color.GREEN, List.of(), "", 2, 4, 25),
+            new Tutorial(List.of(), BossBar.Color.GREEN, List.of(), "", 2, 4, 25, List.of(), -1),
             null,
             new Arrow(false, "SPECTRAL_ARROW", 0.8f, 2.2, 0.7, 6, 4, -1, 0, 0.6f, 0.35, FlecheReglages.DEFAULT));
 
@@ -69,7 +91,8 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
         ConfigurationSection r = c.getConfigurationSection("rester");
         Stay stay = r == null ? DISABLED.stay() : new Stay(Math.max(0, r.getInt("minutes", 10)),
                 r.getString("compte-si", ""), r.getString("texte", ""), List.copyOf(r.getStringList("commandes")),
-                color(r.getString("couleur-barre", "YELLOW")));
+                color(r.getString("couleur-barre", "YELLOW")), r.getString("des-l-etape", ""),
+                r.getBoolean("barre-pendant-tutoriel", true));
         ConfigurationSection d = c.getConfigurationSection("demain");
         Tomorrow tomorrow = d == null ? DISABLED.tomorrow() : new Tomorrow(Math.max(1, d.getInt("jours", 3)),
                 d.getString("texte", ""), List.copyOf(d.getStringList("commandes")), d.getString("dialogue-si", ""),
@@ -79,14 +102,16 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
         Tutorial tutorial = t == null ? DISABLED.tutorial() : new Tutorial(steps(t.getConfigurationSection("etapes")),
                 color(t.getString("couleur-barre", "GREEN")), List.copyOf(t.getStringList("fin")), t.getString("fin-texte", ""),
                 Math.max(1, t.getInt("verification-secondes", 2)), Math.max(1, t.getInt("barre-ticks", 4)),
-                Math.max(0, t.getInt("barre-pleine-ticks", 25)));
+                Math.max(0, t.getInt("barre-pleine-ticks", 25)), hidden(t.getStringList("messages-caches")),
+                Math.max(-1, t.getLong("heure", -1)));
         ConfigurationSection a = c.getConfigurationSection("arrivee");
         Arrival arrival = a == null || a.getString("monde", "").isEmpty() ? null : new Arrival(a.getString("monde"),
                 a.getDouble("hauteur", 18), Math.max(0, a.getInt("chute-secondes", 7)),
                 Math.max(0, a.getDouble("vitesse-descente", 3)), (float) a.getDouble("regard-bas", 55),
+                (float) a.getDouble("regard-final", NO_LOOK),
                 a.getString("titre", ""), a.getString("sous-titre", ""), a.getInt("titre-apparition-ticks", 15),
                 a.getInt("titre-duree-ticks", 70), a.getInt("titre-disparition-ticks", 20),
-                a.getBoolean("titre-seul", true), a.getString("son", ""),
+                a.getBoolean("titre-seul", true), Math.max(0, a.getInt("chat-calme", 0)), a.getString("son", ""),
                 timed(a.getStringList("commandes")));
         ConfigurationSection f = c.getConfigurationSection("fleche");
         Arrow arrow = f == null ? DISABLED.arrow() : new Arrow(f.getBoolean("actif", true),
@@ -122,8 +147,37 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
                     List.copyOf(doneIf), s.getString("clic", ""), s.getString("icone", "PAPER"), s.getString("cible", ""),
                     s.getString("cible-nom", ""), List.copyOf(s.getStringList("debut")),
                     List.copyOf(s.getStringList("recompense")), s.getString("recompense-texte", ""),
-                    List.copyOf(progress), over, List.copyOf(conditions(s, id, "progres-si"))));
+                    List.copyOf(progress), over, List.copyOf(conditions(s, id, "progres-si")),
+                    List.copyOf(conditions(s, id, "passe-si")), List.copyOf(s.getStringList("si-passee")), s.getString("titre", ""), s.getString("sous-titre", ""),
+                    List.copyOf(conditions(s, id, "ici-si")), s.getString("sous-titre-ailleurs", ""),
+                    nudges(id, s.getStringList("relances"))));
         }
+        return List.copyOf(out);
+    }
+
+    private static List<java.util.regex.Pattern> hidden(List<String> lines) {
+        List<java.util.regex.Pattern> out = new ArrayList<>();
+        for (String line : lines) {
+            try {
+                out.add(java.util.regex.Pattern.compile(line, java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE));
+            } catch (java.util.regex.PatternSyntaxException e) {
+                throw new IllegalArgumentException("accueil.tutoriel.messages-caches : expression illisible, " + line);
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** « 15 titre » : 15 secondes sans avancer. */
+    private static List<Relance> nudges(String id, List<String> lines) {
+        List<Relance> out = new ArrayList<>();
+        for (String line : lines) {
+            String[] parts = line.trim().split("\\s+", 2);
+            if (parts.length < 2 || !parts[0].matches("\\d{1,5}")) {
+                throw new IllegalArgumentException("accueil.tutoriel.etapes." + id + ".relances : « secondes action » attendu, " + line);
+            }
+            out.add(new Relance(Integer.parseInt(parts[0]), parts[1]));
+        }
+        out.sort(java.util.Comparator.comparingInt(Relance::seconds));
         return List.copyOf(out);
     }
 

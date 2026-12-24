@@ -37,6 +37,22 @@ final class Accueil {
     private final Map<UUID, Bar> tutoBars = new HashMap<>();
     /** Fin (en millisecondes) du temps où la barre reste pleine, l'étape venant d'être faite. */
     private final Map<UUID, Long> tutoFullUntil = new HashMap<>();
+    /** Depuis quand (en millisecondes de jeu, AFK non compté) l'étape n'avance plus, et les relances déjà faites. */
+    private static final class Stall {
+        String step = "";
+        double raw = -1;
+        long millis;
+        long seen;
+        int sent;
+        boolean away;
+    }
+
+    private final Map<UUID, Stall> stalls = new HashMap<>();
+    /** Étape dont le titre attend que la fenêtre ouverte à l'écran soit refermée. */
+    private final Map<UUID, String> waitingTitles = new HashMap<>();
+    /** Posée par nos plugins tant qu'une de leurs fenêtres est à l'écran (DialogBlindness). */
+    private static final org.bukkit.NamespacedKey WINDOW = java.util.Objects.requireNonNull(
+            org.bukkit.NamespacedKey.fromString("skyhand:dialogue_aveugle"));
     private int ticks;
     private int seconds;
 
@@ -130,6 +146,96 @@ final class Accueil {
         tomorrowUntil.remove(id);
         tutoBars.remove(id);
         tutoFullUntil.remove(id);
+        stalls.remove(id);
+        waitingTitles.remove(id);
+    }
+
+    /** Le joueur vient de se poser sur son île : le titre de son étape, retenu pendant la descente, se montre. */
+    void landed(Player p) {
+        Sessions.Session s = plugin.sessions().get(p.getUniqueId());
+        AccueilConfig c = plugin.settings().accueil();
+        AccueilConfig.Step st = s != null && tutorialActive(s.state, c) ? currentStep(s.state, c) : null;
+        if (st != null) {
+            stalls.remove(p.getUniqueId());
+            title(p, st);
+        }
+    }
+
+    /** Un dialogue ou un menu est à l'écran : ni titre derrière lui, ni relance par-dessus. */
+    private static boolean reading(Player p) {
+        org.bukkit.event.inventory.InventoryType open = p.getOpenInventory().getType();
+        return p.getPersistentDataContainer().has(WINDOW)
+                || open != org.bukkit.event.inventory.InventoryType.CRAFTING && open != org.bukkit.event.inventory.InventoryType.CREATIVE;
+    }
+
+    /** Le joueur est là où l'étape se fait (« ici-si »), ou elle se fait partout. */
+    private static boolean here(AccueilConfig.Step st, Resolver r) {
+        return st.hereIf().stream().allMatch(expr -> Condition.test(expr, r));
+    }
+
+    /**
+     * Titre et sous-titre de l'étape, avec la vraie touche du joueur ; rien si elle n'en a pas. Une fenêtre est ouverte : il
+     * attend qu'elle se ferme, au lieu de s'écrire derrière.
+     */
+    private void title(Player p, AccueilConfig.Step st) {
+        if (reading(p)) {
+            waitingTitles.put(p.getUniqueId(), st.id());
+            return;
+        }
+        waitingTitles.remove(p.getUniqueId());
+        String subtitle = st.subtitleAway().isEmpty() || here(st, Placeholders.of(p)) ? st.subtitle() : st.subtitleAway();
+        if (!st.title().isEmpty() || !subtitle.isEmpty()) {
+            p.showTitle(net.kyori.adventure.title.Title.title(Messages.chat(st.title()), Messages.chat(subtitle),
+                    net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(300), java.time.Duration.ofMillis(3500),
+                            java.time.Duration.ofMillis(700))));
+        }
+    }
+
+    /**
+     * Relances d'un joueur qui n'avance plus dans son étape. Le temps ne compte ni pendant l'AFK, ni pendant la descente vers
+     * l'île ; la moindre avancée remet tout à zéro.
+     */
+    private void nudge(Player p, AccueilConfig c, AccueilConfig.Step st, OptionalDouble raw, Resolver r, long now) {
+        if (st.nudges().isEmpty()) {
+            return;
+        }
+        Stall stall = stalls.computeIfAbsent(p.getUniqueId(), id -> new Stall());
+        double value = raw.isPresent() ? raw.getAsDouble() : 0;
+        if (!stall.step.equals(st.id()) || value != stall.raw) {
+            stall.step = st.id();
+            stall.raw = value;
+            stall.millis = 0;
+            stall.sent = 0;
+            stall.seen = now;
+            return;
+        }
+        boolean counts = c.stay().countIf().isEmpty() || Condition.test(c.stay().countIf(), r);
+        long passed = now - stall.seen;
+        stall.seen = now;
+        if (!counts || plugin.arrivee().landing(p) || passed > 10_000 || reading(p)) {
+            return;
+        }
+        boolean away = !here(st, r);
+        if (stall.away && !away) {
+            // revenu là où l'étape se fait : ce qu'il faut y faire se remontre
+            stall.away = false;
+            stall.millis = 0;
+            stall.sent = 0;
+            title(p, st);
+            return;
+        }
+        stall.away = away;
+        stall.millis += passed;
+        while (stall.sent < st.nudges().size() && stall.millis >= st.nudges().get(stall.sent).seconds() * 1000L) {
+            String action = st.nudges().get(stall.sent++).action();
+            if (action.equals("titre") || away && action.startsWith("barre ")) {
+                title(p, st);
+            } else if (action.startsWith("barre ")) {
+                p.sendActionBar(Messages.chat(action.substring(6)));
+            } else {
+                plugin.runCommands(p, List.of(action));
+            }
+        }
     }
 
     void hideAll() {
@@ -162,6 +268,9 @@ final class Accueil {
                 continue;
             }
             boolean check = second && seconds % c.tutorial().checkSeconds() == 0;
+            if (second) {
+                plugin.arrivee().learning(p, tutorialActive(s.state, c));
+            }
             if (bar || check) {
                 tickTutorial(p, s, c, now, check);
             }
@@ -197,18 +306,29 @@ final class Accueil {
         }
         int total = st.minutes() * 60;
         int left = total - s.state.staySeconds;
+        if (left > 0 && !st.barInTutorial() && tutorialActive(s.state, c)) {
+            // une seule barre à la fois pour un débutant : le temps restant se lit ailleurs (%shguide_accueil_temps%)
+            hide(stayBars, p);
+            return;
+        }
         if (left > 0) {
             String key = counts ? "accueil.barre-rester" : "accueil.barre-rester-pause";
             show(stayBars, p, plugin.messages().text(key, "gain", st.text(), "temps", clock(left)),
                     Math.min(1f, s.state.staySeconds / (float) total), st.color());
             return;
         }
+        giveStay(p, s, c, today, "accueil-rester");
+    }
+
+    /** Le cadeau de bienvenue attend chez Jake : les minutes sont passées, ou le tutoriel en a besoin. */
+    private void giveStay(Player p, Sessions.Session s, AccueilConfig c, LocalDate today, String message) {
+        AccueilConfig.Stay st = c.stay();
         s.state.welcome.add("rester");
         s.state.pending.add("accueil:rester");
         s.dirty = true;
         hide(stayBars, p);
         Messages m = plugin.messages();
-        m.send(p, "accueil-rester", "gain", st.text(), "minutes", Integer.toString(st.minutes()));
+        m.send(p, message, "gain", st.text(), "minutes", Integer.toString(st.minutes()));
         m.sendClickable(p, "retour.bouton-cadeau", "guide recompenses");
         plugin.sound(p, "cadeau");
         AccueilConfig.Tomorrow t = c.tomorrow();
@@ -242,11 +362,21 @@ final class Accueil {
             }
             return;
         }
+        String waiting = waitingTitles.get(id);
+        if (waiting != null && !reading(p)) {
+            waitingTitles.remove(id);
+            if (waiting.equals(st.id())) {
+                title(p, st);
+            }
+        }
         Resolver r = Placeholders.of(p);
         begin(p, s, st, r);
         OptionalDouble raw = EtapeProgres.raw(st, r);
         if ((check || raw.isEmpty() || raw.getAsDouble() >= 1) && checkStep(p, s, c, st, r, now)) {
             return;
+        }
+        if (check) {
+            nudge(p, c, st, raw, r, now);
         }
         float shown = 0f;
         if (raw.isPresent()) {
@@ -271,10 +401,32 @@ final class Accueil {
         s.state.tutoBase = raw.isPresent() ? raw.getAsDouble() : null;
         s.dirty = true;
         plugin.runCommands(p, st.start());
+        AccueilConfig c = plugin.settings().accueil();
+        LocalDate today = plugin.today();
+        if (st.id().equals(c.stay().fromStep()) && stayActive(s.state, c, today)) {
+            giveStay(p, s, c, today, "accueil-tutoriel");
+        }
+        // le tout premier titre attend que le joueur soit posé sur son île (landed)
+        if (!plugin.arrivee().landing(p) && (s.state.arrived || c.arrival() == null)) {
+            title(p, st);
+        }
     }
 
     /** Vrai si l'étape vient d'être faite : barre pleine, récompense, messages, et l'étape suivante commence. */
     private boolean checkStep(Player p, Sessions.Session s, AccueilConfig c, AccueilConfig.Step st, Resolver r, long now) {
+        if (!st.skipIf().isEmpty() && st.skipIf().stream().allMatch(cond -> Condition.test(cond, r))) {
+            s.state.tutoDone.add(st.id());
+            s.dirty = true;
+            plugin.runCommands(p, st.reward());
+            plugin.runCommands(p, st.skipCommands());
+            AccueilConfig.Step after = currentStep(s.state, c);
+            if (after == null) {
+                finish(p, s, c);
+            } else {
+                begin(p, s, after, r);
+            }
+            return true;
+        }
         for (String cond : st.doneIf()) {
             if (!Condition.test(cond, r)) {
                 plugin.fleche().setTarget(p, s.state.arrowOff ? null : target(st, r), st.targetName());
@@ -288,10 +440,12 @@ final class Accueil {
         s.dirty = true;
         showStep(p, c, st, n, 1f);
         tutoFullUntil.put(p.getUniqueId(), now + c.tutorial().fullTicks() * 50L);
+        p.clearTitle();
         plugin.runCommands(p, st.reward());
         String gain = st.rewardText().isEmpty() ? "" : m.text("chat.tutoriel-gain", "texte", st.rewardText());
         m.send(p, "tutoriel-etape", "n", Integer.toString(n), "total", Integer.toString(total),
                 "texte", st.text(), "gain", gain);
+        stalls.remove(p.getUniqueId());
         plugin.sound(p, "etape");
         plugin.moments().fire(p, Moments.ETAPE_FAITE, Map.of("etape", st.id(), "numero", Integer.toString(n), "total", Integer.toString(total)));
         plugin.fleche().setTarget(p, null, "");
@@ -303,6 +457,8 @@ final class Accueil {
         m.send(p, "tutoriel-suivante", "n", Integer.toString(n + 1), "total", Integer.toString(total),
                 "texte", next.text());
         begin(p, s, next, r);
+        // le panneau de droite et le menu montrent la nouvelle étape tout de suite, sans attendre la prochaine vérification
+        plugin.sessions().refresh(p);
         return true;
     }
 

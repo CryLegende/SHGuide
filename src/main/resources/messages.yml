@@ -44,6 +44,8 @@ chat:
   accueil-ok: "&7&l« &a&lSHGuide &8&l» &7Accueil de &a{joueur}&7, {action} fait."
   # Accueil des nouveaux joueurs (section accueil de config.yml)
   accueil-rester: "&7&l« &a&lJake &8&l» &7Merci pour ces {minutes} minutes de jeu ! Votre cadeau, &a{gain}&7, vous attend dans &a/jake&7."
+  # Le même cadeau, donné parce que le tutoriel en a besoin (accueil.rester.des-l-etape)
+  accueil-tutoriel: "&7&l« &a&lJake &8&l» &7Votre cadeau de bienvenue vous attend, {gain}&7."
   accueil-demain-annonce: "&7&l« &a&lJake &8&l» &7Et revenez demain, je vous garde &b{gain}&7."
   accueil-demain-pret: "&7&l« &a&lJake &8&l» &7Content de vous revoir ! Votre cadeau, &b{gain}&7, vous attend dans &a/jake&7."
   tutoriel-etape: "&7&l« &a&lJake &8&l» &7Étape &a{n}/{total} &7faite, &a{texte}&7.{gain}"

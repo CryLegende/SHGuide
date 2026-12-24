@@ -1,0 +1,80 @@
+package org.Cry_Legende.sHGuide;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.KeybindComponent;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Étapes du tutoriel : titre, relances, étape passée ; touches du joueur dans les textes. */
+class AccueilEtapesTest {
+
+    private static AccueilConfig read(String steps) {
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.loadFromString("rester:\n  minutes: 10\n  des-l-etape: jake\n  barre-pendant-tutoriel: false\ntutoriel:\n  etapes:\n" + steps);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        return AccueilConfig.read(yaml);
+    }
+
+    @Test
+    void lesOptionsDUneEtape() {
+        AccueilConfig c = read("""
+                    menu:
+                      texte: "Ouvrez votre menu (touche {touche:key.swapOffhand})"
+                      titre: "&aAppuyez sur {touche:key.swapOffhand}"
+                      fait-si: ["%f% == oui"]
+                      passe-si: ["%bedrock% == oui"]
+                      relances: ["40 [console] ouvre {joueur}", "15 titre", "25 barre &7Touche {touche:key.swapOffhand}"]
+                """);
+        AccueilConfig.Step st = c.tutorial().steps().getFirst();
+        assertEquals(List.of(15, 25, 40), st.nudges().stream().map(AccueilConfig.Relance::seconds).toList());
+        assertEquals("titre", st.nudges().getFirst().action());
+        assertEquals(1, st.skipIf().size());
+        assertEquals("jake", c.stay().fromStep());
+        assertFalse(c.stay().barInTutorial());
+    }
+
+    @Test
+    void leLieuDUneEtape() {
+        AccueilConfig c = read("""
+                    arbre:
+                      fait-si: ["%f% == oui"]
+                      sous-titre: "devant vous"
+                      ici-si: ["%ile% == Yes"]
+                      sous-titre-ailleurs: "retournez-y"
+                  heure: 6000
+                """);
+        AccueilConfig.Step st = c.tutorial().steps().getFirst();
+        assertEquals("retournez-y", st.subtitleAway());
+        assertTrue(Condition.test(st.hereIf().getFirst(), text -> text.replace("%ile%", "Yes")));
+        assertFalse(Condition.test(st.hereIf().getFirst(), text -> text.replace("%ile%", "No")));
+        assertEquals(6000, c.tutorial().time());
+    }
+
+    @Test
+    void uneRelanceMalEcriteEstNommee() {
+        String faulty = "    menu:\n      fait-si: [\"a == b\"]\n      relances: [\"titre\"]\n";
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> read(faulty)).getMessage().contains("menu.relances"));
+    }
+
+    @Test
+    void laToucheDuJoueur() {
+        assertEquals("Touche F ici", Touches.plain("Touche {touche:key.swapOffhand} ici"));
+        assertEquals("key.inconnue", Touches.plain("{touche:key.inconnue}"));
+        assertTrue(contains(Messages.chat("&aAppuyez sur &e{touche:key.swapOffhand}&a !")));
+        assertFalse(contains(Messages.chat("&aRien ici")));
+    }
+
+    private static boolean contains(Component component) {
+        return component instanceof KeybindComponent || component.children().stream().anyMatch(AccueilEtapesTest::contains);
+    }
+}

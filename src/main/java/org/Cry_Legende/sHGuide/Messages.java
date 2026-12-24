@@ -38,7 +38,7 @@ public final class Messages {
         if (text.isEmpty()) {
             return;
         }
-        Component line = LEGACY.deserialize(text);
+        Component line = chat(text);
         String command = text("clics." + key);
         if (!command.isBlank() && to instanceof Player) {
             line = line.style(line.style().merge(click("/" + command)));
@@ -67,7 +67,7 @@ public final class Messages {
     public void sendClickable(Player to, String key, String command, String... replacements) {
         String text = replace(file.getString(key), replacements);
         if (!text.isEmpty()) {
-            to.sendMessage(LEGACY.deserialize(text).clickEvent(ClickEvent.runCommand("/" + command)));
+            to.sendMessage(chat(text).clickEvent(ClickEvent.runCommand("/" + command)));
         }
     }
 
@@ -84,12 +84,12 @@ public final class Messages {
     }
 
     public static Component chat(String text) {
-        return LEGACY.deserialize(text);
+        return Touches.shown(LEGACY.deserialize(text), text);
     }
 
     /** Texte d'objet de menu : couleurs lues, sans l'italique que le jeu ajoute. */
     public static Component item(String text) {
-        return LEGACY.deserialize(text).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+        return LEGACY.deserialize(Touches.plain(text)).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 
     public static String replace(String text, String... replacements) {

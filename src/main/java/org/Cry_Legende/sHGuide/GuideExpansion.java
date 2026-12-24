@@ -46,7 +46,7 @@ final class GuideExpansion extends PlaceholderExpansion {
         String key = params.toLowerCase(Locale.ROOT);
         switch (key) {
             case "objectif":
-                return s.shortObjective;
+                return Touches.plain(s.shortObjective);
             case "objectif_nom":
                 return s.objective == null ? plugin.messages().text("objectif.aucun") : s.objective.text();
             case "objectif_faire":
@@ -98,8 +98,12 @@ final class GuideExpansion extends PlaceholderExpansion {
             case "tutoriel_texte": {
                 AccueilConfig.Step st = Accueil.tutorialActive(s.state, plugin.settings().accueil())
                         ? Accueil.currentStep(s.state, plugin.settings().accueil()) : null;
-                return st == null ? "" : st.text();
+                return st == null ? "" : Touches.plain(st.text());
             }
+            case "objectif_clic":
+                return s.objective == null ? "" : s.objective.click();
+            case "accueil_pris":
+                return s.state.welcome.contains("rester") && !s.state.pending.contains("accueil:rester") ? "oui" : "non";
             case "menu_vu":
                 return plugin.today().toString().equals(s.state.alertSeen) ? "oui" : "non";
             case "nouveau":

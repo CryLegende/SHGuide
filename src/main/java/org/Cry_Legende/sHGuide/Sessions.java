@@ -226,7 +226,7 @@ final class Sessions implements Listener {
         AccueilConfig ac = cfg.accueil();
         AccueilConfig.Step step = Accueil.tutorialActive(s.state, ac) ? Accueil.currentStep(s.state, ac) : null;
         tokens.put("tuto", step == null ? "non" : "oui");
-        tokens.put("tuto_texte", step == null ? "" : step.text());
+        tokens.put("tuto_texte", step == null ? "" : Touches.plain(step.text()));
         tokens.put("tuto_clic", step == null ? "" : step.click());
         tokens.put("tuto_description", step == null ? "" : String.join("\n", step.lore()));
         tokens.put("tuto_n", step == null ? "" : Integer.toString(Accueil.stepNumber(s.state, ac)));

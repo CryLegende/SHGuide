@@ -27,6 +27,10 @@ final class Arrivee implements Listener {
     private final SHGuide plugin;
     /** Null sans packetevents : le titre de l'arrivée n'est alors pas protégé. */
     private final TitreSeul alone;
+    /** Joueurs en train de descendre vers leur île : le tutoriel attend qu'ils soient posés. */
+    private final java.util.Set<java.util.UUID> landing = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Joueurs à qui « heure » est montrée. */
+    private final java.util.Set<java.util.UUID> daylit = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     Arrivee(SHGuide plugin) {
         this.plugin = plugin;
@@ -39,10 +43,68 @@ final class Arrivee implements Listener {
         }
     }
 
+    /**
+     * Toute première connexion : le chat reste vide jusqu'à ce que le joueur soit posé sur son île (« chat-calme »), au lieu de
+     * lui montrer dix lignes et autant de commandes pendant qu'il regarde ailleurs.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onFirstJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        AccueilConfig c = plugin.settings().accueil();
+        if (alone != null && c.enabled() && c.arrival() != null && c.arrival().quietSeconds() > 0 && !e.getPlayer().hasPlayedBefore()) {
+            alone.quiet(e.getPlayer().getUniqueId(), c.arrival().quietSeconds() * 1000L);
+        }
+    }
+
+    /** Le joueur est en plein tutoriel : les rappels et les annonces de « messages-caches » lui sont épargnés. */
+    void learning(Player p, boolean now) {
+        daylight(p, now, plugin.settings().accueil().tutorial().time());
+        if (alone != null) {
+            alone.hide(plugin.settings().accueil().tutorial().hidden());
+            alone.learning(p.getUniqueId(), now);
+        }
+    }
+
+    /** « heure » : un débutant voit son île en plein jour, même la nuit. Un joueur qui a réglé son heure la garde. */
+    private void daylight(Player p, boolean now, long time) {
+        if (now && time >= 0) {
+            if (p.isPlayerTimeRelative() && p.getPlayerTimeOffset() == 0) {
+                p.setPlayerTime(time, false);
+                daylit.add(p.getUniqueId());
+            }
+        } else if (daylit.remove(p.getUniqueId())) {
+            p.resetPlayerTime();
+        }
+    }
+
+    /** Vrai entre l'arrivée du nouveau joueur et le moment où il pose le pied sur son île. */
+    boolean landing(Player p) {
+        return landing.contains(p.getUniqueId());
+    }
+
+    private void landed(Player p, AccueilConfig.Arrival a) {
+        if (!landing.remove(p.getUniqueId()) || !p.isOnline()) {
+            return;
+        }
+        if (alone != null) {
+            alone.release(p.getUniqueId());
+        }
+        if (a.endPitch() <= 90) {
+            // le joueur relève la tête vers ce qui est devant lui, au lieu de garder le nez au sol de la descente
+            Location eyes = p.getEyeLocation();
+            eyes.setPitch(a.endPitch());
+            org.bukkit.util.Vector ahead = eyes.toVector().add(eyes.getDirection().multiply(6));
+            p.lookAt(ahead.getX(), ahead.getY(), ahead.getZ(), io.papermc.paper.entity.LookAnchor.EYES);
+        }
+        plugin.accueil().landed(p);
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
+        landing.remove(e.getPlayer().getUniqueId());
+        daylit.remove(e.getPlayer().getUniqueId());
         if (alone != null) {
             alone.release(e.getPlayer().getUniqueId());
+            alone.learning(e.getPlayer().getUniqueId(), false);
         }
     }
 
@@ -68,13 +130,19 @@ final class Arrivee implements Listener {
         if (!plugin.today().toString().equals(s.state.firstDay)) {
             return;
         }
+        landing.add(p.getUniqueId());
         Bukkit.getScheduler().runTaskLater(plugin, () -> play(p, a), 10L);
     }
 
     /** Lance l'arrivée (aussi par /shguide accueil <joueur> arrivee pour la tester). */
     void play(Player p, AccueilConfig.Arrival a) {
         if (!p.isOnline() || !p.getWorld().getName().equals(a.world())) {
+            landed(p, a);
             return;
+        }
+        landing.add(p.getUniqueId());
+        if (a.height() <= 0 || a.speed() <= 0) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> landed(p, a), Math.max(1, a.keepTicks()));
         }
         if (a.height() > 0) {
             Location home = p.getLocation().clone();
@@ -141,6 +209,7 @@ final class Arrivee implements Listener {
                         p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 100, 0, false, false, false));
                     }
                 }
+                landed(p, a);
                 return;
             }
             Location next = at.clone();
@@ -159,7 +228,12 @@ final class Arrivee implements Listener {
             return;
         }
         alone.show(p, title, subtitle, a.fadeIn(), a.stay(), a.fadeOut(), a.keepTicks());
-        Bukkit.getScheduler().runTaskLater(plugin, () -> alone.release(p.getUniqueId()), a.keepTicks());
+        // sans descente, le titre protégé est rendu ici ; avec elle, landed() l'a déjà fait
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (landing(p)) {
+                alone.release(p.getUniqueId());
+            }
+        }, a.keepTicks());
     }
 
     private static Duration ticks(int t) {

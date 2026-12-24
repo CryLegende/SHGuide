@@ -93,7 +93,7 @@ final class Jetons {
         k.put("tuto_n", Integer.toString(tuto ? Accueil.stepNumber(s.state, ac) : steps));
         k.put("tuto_total", Integer.toString(steps));
         k.put("tuto_faites", Integer.toString(stepsDone));
-        k.put("tuto_texte", step == null ? "" : step.text());
+        k.put("tuto_texte", step == null ? "" : Touches.plain(step.text()));
         k.put("tuto_cadeau", ac.tutorial().endText());
         k.put("fleche", yes(!s.state.arrowOff));
         k.put("question", yes(plugin.question().possible(p)));
