@@ -34,6 +34,9 @@ final class Arrivee implements Listener {
     /** Heure de la dernière téléportation de chacun. Une île quittée pour une autre passe par le spawn : deux coup sur coup. */
     private final java.util.Map<java.util.UUID, Long> moved = new java.util.concurrent.ConcurrentHashMap<>();
     private static final long SETTLED_MILLIS = 3000;
+    /** Chute lente en filet : descendu de son siège, puis revenu sur le serveur en l'air (son jeu met quelques secondes à charger). */
+    private static final int SOFT_FALL_TICKS = 100;
+    private static final int RETURN_FALL_TICKS = 300;
 
     Arrivee(SHGuide plugin) {
         this.plugin = plugin;
@@ -43,6 +46,11 @@ final class Arrivee implements Listener {
     void close() {
         for (Player p : Bukkit.getOnlinePlayers()) {
             daylight(p, false, -1);
+            if (landing(p)) {
+                // plus personne ne fait descendre son siège
+                p.leaveVehicle();
+                leaveInMidAir(p);
+            }
         }
         if (alone != null) {
             alone.close();
@@ -130,9 +138,23 @@ final class Arrivee implements Listener {
         plugin.accueil().landed(p);
     }
 
+    /**
+     * Le joueur part, ou le serveur s'arrête, pendant la descente : son siège n'est pas enregistré avec lui, il reviendrait en l'air
+     * et tomberait de toute la hauteur. La chute lente est enregistrée avec lui et l'attend à son retour.
+     */
+    private void leaveInMidAir(Player p) {
+        if (landing.remove(p.getUniqueId())) {
+            softFall(p, RETURN_FALL_TICKS);
+        }
+    }
+
+    private static void softFall(Player p, int ticks) {
+        p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, ticks, 0, false, false, false));
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
-        landing.remove(e.getPlayer().getUniqueId());
+        leaveInMidAir(e.getPlayer());
         daylit.remove(e.getPlayer().getUniqueId());
         moved.remove(e.getPlayer().getUniqueId());
         if (alone != null) {
@@ -186,8 +208,7 @@ final class Arrivee implements Listener {
             if (a.speed() > 0) {
                 descend(p, home, up, a);
             } else if (a.fallSeconds() > 0) {
-                p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, a.fallSeconds() * 20, 0,
-                        false, false, false));
+                softFall(p, a.fallSeconds() * 20);
             }
         }
         if (!a.title().isEmpty() || !a.subtitle().isEmpty()) {
@@ -250,7 +271,7 @@ final class Arrivee implements Listener {
                         write(p, Component.empty());
                     }
                     if (!riding) {
-                        p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 100, 0, false, false, false));
+                        softFall(p, SOFT_FALL_TICKS);
                     }
                 }
                 landed(p, a);
@@ -258,7 +279,7 @@ final class Arrivee implements Listener {
             }
             Location next = at.clone();
             next.setY(Math.max(home.getY(), at.getY() - step));
-            seat.teleport(next, io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
+            seat.teleport(next);
         }, 10L, 2L);
     }
 
