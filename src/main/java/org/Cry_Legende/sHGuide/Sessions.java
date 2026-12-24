@@ -9,6 +9,7 @@ import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -29,6 +30,8 @@ final class Sessions implements Listener {
     private static final long RECENT_MILLIS = 1_000;
     /** Joueurs vérifiés par tick après une annonce : 200 joueurs sont à jour en une seconde, sans tous les vérifier dans le même tick. */
     private static final int CATCH_UP_PER_TICK = 10;
+    /** Attente avant de relire le guide d'un joueur quand la base n'a pas répondu. */
+    private static final int RETRY_SECONDS = 10;
 
     static final class Session {
         PlayerState state;
@@ -73,6 +76,22 @@ final class Sessions implements Listener {
         return sessions.get(id);
     }
 
+    /** Premier contact avec la base, hors du fil principal ; la console dit pourquoi elle ne répond pas. */
+    void checkStore() {
+        io.execute(() -> {
+            try {
+                plugin.store().check();
+            } catch (SQLException e) {
+                plugin.getLogger().severe("Base de données injoignable, le guide de chaque joueur se chargera dès qu'elle répondra : " + cause(e));
+            }
+        });
+    }
+
+    /** Le vrai motif : l'attente d'une connexion ne dit que « délai dépassé », la dernière erreur du serveur est dans sa cause. */
+    private static String cause(SQLException e) {
+        return e.getCause() == null ? e.getMessage() : e.getCause().getMessage();
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPreLogin(AsyncPlayerPreLoginEvent e) {
         if (e.getLoginResult() == AsyncPlayerPreLoginEvent.Result.ALLOWED) {
@@ -86,7 +105,11 @@ final class Sessions implements Listener {
         plugin.absence().onJoin(e.getPlayer());
     }
 
-    /** Charge le guide du joueur hors du fil principal, puis ouvre sa session. Aussi appelée au démarrage. */
+    /**
+     * Charge le guide du joueur hors du fil principal, puis ouvre sa session. Aussi appelée au démarrage. Une base qui ne répond pas
+     * est relue tant que le joueur est là : sans cela, un nouveau perdrait son accueil pour toujours (à sa visite suivante, il n'est
+     * plus nouveau).
+     */
     void load(Player p) {
         UUID id = p.getUniqueId();
         String name = p.getName();
@@ -96,8 +119,16 @@ final class Sessions implements Listener {
             PlayerState stored;
             try {
                 stored = plugin.store().load(id);
-            } catch (Exception ex) {
-                plugin.getLogger().log(Level.WARNING, "Lecture du guide de " + name + " impossible", ex);
+            } catch (SQLException ex) {
+                plugin.getLogger().warning("Lecture du guide de " + name + " impossible, nouvel essai dans " + RETRY_SECONDS + " s : " + cause(ex));
+                plugin.syncLater(() -> {
+                    if (Bukkit.getPlayer(id) == p) {
+                        load(p);
+                    }
+                }, RETRY_SECONDS * 20L);
+                return;
+            } catch (RuntimeException ex) {
+                plugin.getLogger().log(Level.WARNING, "Guide de " + name + " illisible dans la base", ex);
                 return;
             }
             PlayerState state = stored == null ? PlayerState.fresh(name) : stored;
@@ -110,7 +141,8 @@ final class Sessions implements Listener {
                 state.firstDay = plugin.today().toString();
             }
             plugin.sync(() -> {
-                if (!p.isOnline()) {
+                // le même joueur, pas celui d'une reconnexion : il a sa propre lecture
+                if (Bukkit.getPlayer(id) != p) {
                     return;
                 }
                 Session session = new Session();

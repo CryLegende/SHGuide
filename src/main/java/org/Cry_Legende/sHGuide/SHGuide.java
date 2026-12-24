@@ -3,6 +3,8 @@ package org.Cry_Legende.sHGuide;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.NomsJeu;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -32,8 +34,9 @@ public final class SHGuide extends JavaPlugin {
      * options nouvelles du jar sont ajoutées seules aux fichiers du serveur).
      */
     private static final String[] CONTENUS_CONFIG = {"programme.taches", "programme.tournantes", "programme.recompenses-du-jour",
-            "serie.paliers", "serie.gains", "objectifs", "annonce-barre.sur-place", "fleches", "accueil"};
+            "serie.paliers", "serie.gains", "objectifs", "annonce-barre.sur-place", "fleches", "accueil", "touches", "touches-bedrock"};
     private static final String[] CONTENUS_MENUS = {"menus", "cadre.accents"};
+    private static final String NEWS = "nouveautes.yml";
 
     /** Les quatre fichiers, lus ensemble : un reload les remplace tous d'un coup, ou aucun. */
     private record Files(Settings settings, MenusConfig menus, Nouveautes nouveautes, Messages messages) {
@@ -59,12 +62,9 @@ public final class SHGuide extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        declarerPermissions();
-        saveDefaultConfig();
-        for (String name : List.of("messages.yml", "menus.yml", "nouveautes.yml")) {
-            if (!new File(getDataFolder(), name).exists()) {
-                saveResource(name, false);
-            }
+        Socle.demarrer(this);
+        if (!new File(getDataFolder(), NEWS).exists()) {
+            saveResource(NEWS, false);
         }
         mainThread = Thread.currentThread();
         try {
@@ -82,16 +82,18 @@ public final class SHGuide extends JavaPlugin {
         hc.setDriverClassName("org.mariadb.jdbc.Driver");
         hc.setMaximumPoolSize(3);
         hc.setPoolName("SHGuide");
+        // une base pas encore prête au démarrage n'éteint pas le guide pour la journée : elle sert dès qu'elle répond
+        hc.setInitializationFailTimeout(-1);
         try {
             pool = new HikariDataSource(hc);
-            store = new GuideStore(pool);
-            store.createTable();
-        } catch (Exception e) {
-            getLogger().severe("Table shguide_joueurs impossible à créer, SHGuide s'arrête : " + e.getMessage());
+        } catch (RuntimeException e) {
+            getLogger().severe("Section base-de-donnees de config.yml inutilisable, SHGuide s'arrête : " + e.getMessage());
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        store = new GuideStore(pool);
         sessions = new Sessions(this);
+        sessions.checkStore();
         retour = new Retour(this);
         accueil = new Accueil(this);
         fleche = new Fleche(this);
@@ -211,7 +213,7 @@ public final class SHGuide extends JavaPlugin {
         List<String> newsErrors = new ArrayList<>();
         Nouveautes news;
         try {
-            news = read("nouveautes.yml", file -> Nouveautes.read(file, newsErrors));
+            news = readNews(newsErrors);
         } catch (InvalidFile e) {
             if (!startup) {
                 throw e;
@@ -224,13 +226,34 @@ public final class SHGuide extends JavaPlugin {
                 newsErrors.add(n.id() + ".icone : « " + n.icon() + " » inconnue");
             }
         }
-        report("nouveautes.yml", newsErrors, startup);
+        report(NEWS, newsErrors, startup);
         Messages m = readOrDefault("messages.yml", file -> {
             file.setDefaults(resource("messages.yml"));
             return new Messages(file);
         }, startup);
         report("menus.yml", missingSlots(s, menus), startup);
+        checkNames(s, menus);
         return new Files(s, menus, news, m);
+    }
+
+    /** Un objet ou un son que le jeu ne connaît pas (faute de frappe, nom changé par une mise à jour) est dit dans la console. */
+    private void checkNames(Settings s, MenusConfig menus) {
+        java.util.logging.Logger log = getLogger();
+        s.tasks().forEach(t -> Icons.check(t.icon(), log, "config.yml : programme.taches." + t.id() + ".icone"));
+        s.rotating().forEach(t -> Icons.check(t.icon(), log, "config.yml : programme.tournantes." + t.id() + ".icone"));
+        s.objectives().forEach(o -> Icons.check(o.icon(), log, "config.yml : objectifs." + o.id() + ".icone"));
+        s.sounds().forEach((key, son) -> {
+            if (!son.silent()) {
+                NomsJeu.son(son.name(), log, "config.yml : sons." + key);
+            }
+        });
+        AccueilConfig a = s.accueil();
+        a.tutorial().steps().forEach(st -> Icons.check(st.icon(), log, "config.yml : accueil.tutoriel.etapes." + st.id() + ".icone"));
+        Icons.check(a.arrow().item(), log, "config.yml : accueil.fleche.objet");
+        if (a.arrival() != null) {
+            NomsJeu.son(a.arrival().sound(), log, "config.yml : accueil.arrivee.son");
+        }
+        menus.checkNames(log);
     }
 
     /** Au démarrage, les erreurs vont dans la console ; à un reload, la première l'annule. */
@@ -282,14 +305,8 @@ public final class SHGuide extends JavaPlugin {
         YamlConfiguration file;
         try {
             file = FichierConfig.charger(this, name, contenus);
-        } catch (InvalidConfigurationException e) {
-            String message = String.valueOf(e.getMessage());
-            if (message.startsWith(name + " : ")) {
-                message = message.substring(name.length() + 3);
-            }
-            throw new InvalidFile(name, new IllegalArgumentException(message));
-        } catch (IOException e) {
-            throw new InvalidFile(name, new IllegalArgumentException(e.getMessage()));
+        } catch (InvalidConfigurationException | IOException e) {
+            throw unreadable(name, e);
         }
         try {
             return reader.apply(file);
@@ -298,16 +315,19 @@ public final class SHGuide extends JavaPlugin {
         }
     }
 
-    private <T> T read(String name, java.util.function.Function<YamlConfiguration, T> reader) {
-        YamlConfiguration file = new YamlConfiguration();
+    /** nouveautes.yml n'a que du contenu : il n'est pas comparé à celui du jar. */
+    private Nouveautes readNews(List<String> errors) {
         try {
-            file.load(new File(getDataFolder(), name));
-            return reader.apply(file);
-        } catch (RuntimeException e) {
-            throw new InvalidFile(name, e);
-        } catch (Exception e) {
-            throw new InvalidFile(name, new IllegalArgumentException(e.getMessage()));
+            return Nouveautes.read(FichierConfig.lire(new File(getDataFolder(), NEWS).toPath()), errors);
+        } catch (InvalidConfigurationException | IOException e) {
+            throw unreadable(NEWS, e);
         }
+    }
+
+    /** Le fichier est déjà nommé dans nos messages : la cause dit la ligne et le problème sans le répéter. */
+    private static InvalidFile unreadable(String name, Exception e) {
+        Exception clear = e.getCause() instanceof InvalidConfigurationException inner ? inner : e;
+        return new InvalidFile(name, new IllegalArgumentException(clear.getMessage()));
     }
 
     /** Les zones ont assez de cases pour les tâches d'un jour, les paliers de la série et les étapes du tutoriel. */
@@ -424,8 +444,17 @@ public final class SHGuide extends JavaPlugin {
         return LocalDate.now(settings().zone());
     }
 
+    /** Au prochain tick sur le fil principal ; plus rien ne part quand le plugin s'arrête. */
     void sync(Runnable r) {
-        Bukkit.getScheduler().runTask(this, r);
+        if (isEnabled()) {
+            Bukkit.getScheduler().runTask(this, r);
+        }
+    }
+
+    void syncLater(Runnable r, long ticks) {
+        if (isEnabled()) {
+            Bukkit.getScheduler().runTaskLater(this, r, ticks);
+        }
     }
 
     /**
@@ -435,7 +464,7 @@ public final class SHGuide extends JavaPlugin {
     void onMain(Runnable r) {
         if (Thread.currentThread() == mainThread) {
             r.run();
-        } else if (isEnabled()) {
+        } else {
             sync(r);
         }
     }
@@ -470,7 +499,15 @@ public final class SHGuide extends JavaPlugin {
      * (menus DeluxeMenus, restrictions de combat...).
      */
     void playerCommand(Player p, String command) {
-        PlayerCommandPreprocessEvent e = new PlayerCommandPreprocessEvent(p, command.startsWith("/") ? command : "/" + command);
+        String line = command.startsWith("/") ? command : "/" + command;
+        PlayerCommandPreprocessEvent e;
+        try {
+            e = new PlayerCommandPreprocessEvent(p, line);
+        } catch (LinkageError changed) {
+            // ce constructeur est réservé au serveur : s'il change un jour, la commande passe par le chat (la console l'écrit en plus)
+            p.chat(line);
+            return;
+        }
         Bukkit.getPluginManager().callEvent(e);
         String typed = e.getMessage().startsWith("/") ? e.getMessage().substring(1) : e.getMessage();
         if (!e.isCancelled() && !typed.isBlank()) {
@@ -482,24 +519,6 @@ public final class SHGuide extends JavaPlugin {
         Settings.Son son = settings().sounds().get(key);
         if (son != null && !son.silent()) {
             p.playSound(p.getLocation(), son.name(), son.volume(), son.pitch());
-        }
-    }
-
-    /**
-     * Les permissions de plugin.yml que le serveur ne connaît pas encore. Un chargement à chaud (PlugMan) ne les déclare
-     * pas, et une permission inconnue est refusée à tout joueur qui n'est pas op.
-     */
-    private void declarerPermissions() {
-        var pm = getServer().getPluginManager();
-        int n = 0;
-        for (org.bukkit.permissions.Permission p : getPluginMeta().getPermissions()) {
-            if (pm.getPermission(p.getName()) == null) {
-                pm.addPermission(p);
-                n++;
-            }
-        }
-        if (n > 0) {
-            getLogger().info(n + " permission(s) déclarée(s) au serveur, absentes après un chargement à chaud.");
         }
     }
 }

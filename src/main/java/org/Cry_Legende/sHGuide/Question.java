@@ -194,14 +194,12 @@ final class Question implements Listener {
     }
 
     private void online(UUID id, Consumer<Player> action) {
-        if (plugin.isEnabled()) {
-            plugin.sync(() -> {
-                Player p = Bukkit.getPlayer(id);
-                if (p != null) {
-                    action.accept(p);
-                }
-            });
-        }
+        plugin.sync(() -> {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                action.accept(p);
+            }
+        });
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

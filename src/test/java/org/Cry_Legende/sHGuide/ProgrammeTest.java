@@ -111,7 +111,6 @@ class ProgrammeTest {
         assertTrue(t.dayChanged());
         assertTrue(s.done.isEmpty());
         assertEquals(11.0, s.baselines.get("niveau#0"));
-        assertEquals(cfg.rotatingFor(DAY.plusDays(1)).id(), s.rotating);
     }
 
     @Test

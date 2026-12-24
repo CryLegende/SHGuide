@@ -16,8 +16,6 @@ public final class PlayerState {
     public String day;
     /** Palier du jour (1 à 5), 0 tant qu'il n'est pas lu. */
     public int palier;
-    /** Tâche tournante du jour. */
-    public String rotating;
     /** Valeur de chaque compteur au début de la journée (tâche#numéro du compteur). */
     public Map<String, Double> baselines = new HashMap<>();
     /** Tâches à condition, décidées une fois par jour : « garde » ou l'id de la tournante qui la remplace. */

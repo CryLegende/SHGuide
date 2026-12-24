@@ -49,8 +49,6 @@ final class Programme {
             s.choices.clear();
             s.done.clear();
             s.completed = false;
-            Settings.TaskDef rot = cfg.rotatingFor(today);
-            s.rotating = rot == null ? null : rot.id();
             dayChanged = true;
             dirty = true;
         }

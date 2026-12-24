@@ -2,15 +2,18 @@ package org.Cry_Legende.sHGuide;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Logger;
 
 /**
  * Icônes des menus, même écriture que DeluxeMenus : un matériau ({@code CHEST}), une tête de HeadDatabase
@@ -39,14 +42,27 @@ final class Icons {
         return new ItemStack(Material.PLAYER_HEAD);
     }
 
+    private static boolean head(String spec) {
+        String s = spec.toLowerCase(Locale.ROOT);
+        return s.startsWith("hdb-") || s.startsWith("basehead-");
+    }
+
     /** Vrai pour un objet du jeu ou une tête (hdb-, basehead-). */
     static boolean exists(String spec) {
-        String s = spec == null ? "" : spec.trim().toLowerCase();
-        if (s.startsWith("hdb-") || s.startsWith("basehead-")) {
+        String s = spec == null ? "" : spec.trim();
+        if (head(s)) {
             return true;
         }
         Material mat = Material.matchMaterial(s);
         return mat != null && mat.isItem();
+    }
+
+    /** Dit dans la console un nom d'objet que le jeu ne connaît pas ; « where » : le fichier et la clé. Un jeton se lit plus tard. */
+    static void check(String spec, Logger log, String where) {
+        String s = spec == null ? "" : spec.trim();
+        if (!head(s) && s.indexOf('{') < 0 && s.indexOf('%') < 0) {
+            NomsJeu.materiau(s, log, where);
+        }
     }
 
     static void clear() {
@@ -55,7 +71,7 @@ final class Icons {
 
     /** null = tête HeadDatabase pas disponible pour l'instant. */
     private static ItemStack build(String s) {
-        String lower = s.toLowerCase();
+        String lower = s.toLowerCase(Locale.ROOT);
         if (lower.startsWith("hdb-")) {
             return headDatabase(s.substring(4));
         }

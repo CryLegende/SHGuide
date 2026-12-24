@@ -10,6 +10,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiConsumer;
+import java.util.logging.Logger;
 
 /**
  * menus.yml : les écrans de Jake. Chaque écran a ses boutons (cases, conditions, icône, textes, clics) et ses zones, des
@@ -102,20 +104,29 @@ record MenusConfig(Style style, Texte.Bar bar, Texte.Phrase sentence, Map<String
             throw new IllegalArgumentException("accueil : l'écran « " + home + " » n'existe pas dans menus");
         }
         MenusConfig out = new MenusConfig(style, bar, sentence, lists, screens, home, Math.max(0, c.getInt("fermeture-ticks", 6)));
-        out.checkLinks();
+        out.eachItem(out::checkLinks);
         return out;
     }
 
-    /** Un « [menu] x » doit mener à un écran qui existe. */
-    private void checkLinks() {
+    /** Chaque objet dessiné par les écrans, avec sa place dans le fichier. */
+    private void eachItem(BiConsumer<String, Modele> action) {
         for (Ecran e : screens.values()) {
             for (Bouton bt : e.buttons()) {
-                checkLinks("menus." + e.id() + ".boutons." + bt.id(), bt.item());
+                action.accept("menus." + e.id() + ".boutons." + bt.id(), bt.item());
             }
-            e.zones().forEach((z, zone) -> zone.templates().forEach((t, m) -> checkLinks("menus." + e.id() + ".zones." + z + "." + t, m)));
+            e.zones().forEach((z, zone) -> zone.templates().forEach((t, m) -> action.accept("menus." + e.id() + ".zones." + z + "." + t, m)));
         }
     }
 
+    /** Les objets que le jeu ne connaît pas sont dits dans la console : du papier les remplace dans le menu. */
+    void checkNames(Logger log) {
+        Icons.check(style.ring(), log, "menus.yml : cadre.contour");
+        Icons.check(style.accent(), log, "menus.yml : cadre.accent");
+        style.rules().forEach(r -> Icons.check(r.icon(), log, "menus.yml : cadre.accents"));
+        eachItem((path, m) -> Icons.check(m.icon(), log, "menus.yml : " + path + ".icone"));
+    }
+
+    /** Un « [menu] x » doit mener à un écran qui existe. */
     private void checkLinks(String path, Modele m) {
         for (String line : m.click()) {
             if (line.contains("{")) {

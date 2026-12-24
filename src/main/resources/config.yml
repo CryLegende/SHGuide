@@ -2,10 +2,10 @@
 #                         SHGuide - Configuration                          #
 # ======================================================================== #
 #
-# Jake, le guide du joueur : objectif du moment, programme du jour avec sa série, retour guidé après une
-# absence, ce qui s'est passé pendant une absence et accueil des nouveaux. Les écrans de Jake sont dans menus.yml, les nouveautés dans nouveautes.yml, les messages
-# dans messages.yml. Le plugin ne connaît aucun autre plugin :
-# tout passe par des placeholders (PlaceholderAPI) et des commandes écrits ici.
+# Jake, le guide du joueur : objectif du moment, programme du jour avec sa série, retour guidé après une absence, ce qui s'est
+# passé pendant une absence et accueil des nouveaux. Les écrans de Jake sont dans menus.yml, les nouveautés dans nouveautes.yml,
+# les messages dans messages.yml. Le plugin ne connaît aucun autre plugin : tout passe par des placeholders (PlaceholderAPI) et
+# des commandes écrits ici. Une variable illisible ou en panne laisse son texte tel quel, et la console le dit.
 # Les nouveaux joueurs ont en plus un accueil (section accueil, exemple commenté en bas du fichier) : cadeaux,
 # tutoriel en étapes, arrivée sur l'île et flèche vers l'étape.
 #
@@ -58,6 +58,8 @@
 #   %shguide_menu_vu%            oui si le joueur a ouvert le menu de Jake aujourd'hui.
 #   %shguide_nouveau%            oui pour un joueur arrivé depuis l'accueil (premier jour connu), non pour un ancien.
 #   %shguide_accueil_temps%      Temps de jeu restant avant le cadeau « rester » (m:ss), vide une fois le cadeau donné.
+#   %shguide_accueil_pris%       oui quand le cadeau « rester » est pris dans les récompenses.
+#   %shguide_titre%              oui pendant qu'un titre du tutoriel est à l'écran, et un peu avant, sinon non.
 #   %shguide_tutoriel%           oui tant que le tutoriel du joueur n'est pas fini.
 #   %shguide_tutoriel_fini%      oui quand le tutoriel est terminé.
 #   %shguide_tutoriel_etape%     Numéro de l'étape en cours.
@@ -99,10 +101,13 @@
 # Un reload valide les quatre fichiers avant de les appliquer : si l'un est invalide, rien ne change et le message
 # donne le fichier et l'erreur. Demande un redémarrage : base-de-donnees.
 # Au démarrage et au reload, une option du plugin absente de config.yml, menus.yml ou messages.yml y est ajoutée avec sa
-# valeur livrée ; les tâches, objectifs, paliers, flèches, écrans et l'accueil ne reçoivent jamais les exemples livrés.
+# valeur livrée ; les tâches, objectifs, paliers, flèches, touches, écrans et l'accueil ne reçoivent jamais les exemples livrés.
+# La console dit aussi les options inconnues, et les objets et les sons que le jeu ne connaît pas.
 #
 # ======================================================================== #
 
+# Table shguide_joueurs, créée toute seule. Une base qui ne répond pas est réessayée : le guide d'un joueur se charge dès qu'elle
+# revient.
 base-de-donnees:
   hote: 127.0.0.1
   port: 3306
@@ -114,7 +119,8 @@ base-de-donnees:
 fuseau: Europe/Paris
 
 # Touches du jeu écrites {touche:key.swapOffhand} dans les textes : le jeu montre celle que chaque joueur a réglée. Là où ce
-# n'est pas possible (scoreboard, placeholders, menus), la touche d'origine écrite ici la remplace.
+# n'est pas possible (scoreboard, placeholders, menus), la touche d'origine écrite ici la remplace. Une ligne par touche citée dans
+# vos textes, sans « key. » devant.
 touches:
   swapOffhand: "F"
   inventory: "E"
@@ -472,7 +478,7 @@ moments:
 # chaque ligne pour l'activer. Sans cette section, aucun nouveau joueur n'a d'accueil.
 # ------------------------------------------------------------------------ #
 
-# Accueil des nouveaux joueurs (SHGuide 1.3). Seuls les joueurs dont la toute première connexion a lieu avec le guide
+# Accueil des nouveaux joueurs. Seuls les joueurs dont la toute première connexion a lieu avec le guide
 # en profitent ; les anciens joueurs ne voient ni les cadeaux, ni le tutoriel, ni la flèche.
 # accueil:
 #   actif: true
@@ -542,7 +548,8 @@ moments:
 #     # Heure du jeu montrée au joueur, à lui seul, tant qu'il est dans le tutoriel (6000 : midi) ; -1 : celle du serveur.
 #     heure: 6000
 #     # Conditions pour que le tutoriel reste ouvert, relues à la connexion puis à chaque vérification : un habitué qui ne l'a
-#     # jamais fini n'a plus ni barre, ni relances, ni messages cachés. Vide : jusqu'au bout.
+#     # jamais fini n'a plus ni barre, ni relances, ni messages cachés. Vide : jusqu'au bout. Le premier jour, une variable illisible
+#     # (plugin absent) ne le ferme pas.
 #     tant-que:
 #       - "%shplaytime_heures% < 5"
 #     etapes:

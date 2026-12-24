@@ -5,8 +5,7 @@ import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.Style;
-import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.Couleurs;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -21,8 +20,6 @@ import java.util.regex.Pattern;
  */
 public final class Messages {
 
-    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
-            .character('&').hexCharacter('#').hexColors().build();
     /** Une commande écrite entre crochets dans un texte : [/hdv]. */
     static final Pattern COMMAND = Pattern.compile("\\[(/[^\\[\\]]+)]");
 
@@ -50,12 +47,12 @@ public final class Messages {
     private Style click(String command) {
         Style style = Style.style(ClickEvent.runCommand(command));
         String hover = text("clics.survol");
-        return hover.isBlank() ? style : style.hoverEvent(HoverEvent.showText(LEGACY.deserialize(hover)));
+        return hover.isBlank() ? style : style.hoverEvent(HoverEvent.showText(Couleurs.composant(hover)));
     }
 
     /** Ligne de chat où chacune de ces commandes, écrite [/commande], se clique. Codes & ou §. */
     Component clickable(String text, List<String> commands) {
-        Component line = LEGACY.deserialize(text.replace('§', '&'));
+        Component line = Couleurs.composant(text);
         for (String command : commands) {
             line = line.replaceText(TextReplacementConfig.builder().matchLiteral("[" + command + "]")
                     .replacement(found -> found.style(style -> style.merge(click(command)))).build());
@@ -84,17 +81,17 @@ public final class Messages {
     }
 
     public static Component chat(String text) {
-        return Touches.shown(LEGACY.deserialize(text), text);
+        return Touches.shown(Couleurs.composant(text), text);
     }
 
     /** Le même texte pour ce joueur : sur Bedrock, sans clavier, « touche F » devient ce que « touches-bedrock » en dit. */
     public static Component chat(org.bukkit.command.CommandSender to, String text) {
-        return Touches.isBedrock(to.getName()) ? LEGACY.deserialize(Touches.bedrock(text)) : chat(text);
+        return Touches.isBedrock(to.getName()) ? Couleurs.composant(Touches.bedrock(text)) : chat(text);
     }
 
     /** Texte d'objet de menu : couleurs lues, sans l'italique que le jeu ajoute. */
     public static Component item(String text) {
-        return LEGACY.deserialize(Touches.plain(text)).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+        return Couleurs.droit(Touches.plain(text));
     }
 
     public static String replace(String text, String... replacements) {

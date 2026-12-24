@@ -19,24 +19,41 @@ final class GuideStore {
     private static final Gson GSON = new Gson();
 
     private final DataSource source;
+    private volatile boolean table;
 
     GuideStore(DataSource source) {
         this.source = source;
     }
 
-    void createTable() throws SQLException {
-        try (Connection c = source.getConnection(); Statement st = c.createStatement()) {
-            st.execute("CREATE TABLE IF NOT EXISTS shguide_joueurs ("
-                    + "uuid CHAR(36) NOT NULL PRIMARY KEY, "
-                    + "name VARCHAR(16) NOT NULL, "
-                    + "data MEDIUMTEXT NOT NULL, "
-                    + "updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
-                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    /**
+     * Une connexion, la table créée avec la première : une base qui répond après le démarrage du serveur sert dès qu'elle est là.
+     */
+    private Connection open() throws SQLException {
+        Connection c = source.getConnection();
+        if (!table) {
+            try (Statement st = c.createStatement()) {
+                st.execute("CREATE TABLE IF NOT EXISTS shguide_joueurs ("
+                        + "uuid CHAR(36) NOT NULL PRIMARY KEY, "
+                        + "name VARCHAR(16) NOT NULL, "
+                        + "data MEDIUMTEXT NOT NULL, "
+                        + "updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+                        + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                table = true;
+            } catch (SQLException e) {
+                c.close();
+                throw e;
+            }
         }
+        return c;
+    }
+
+    /** Vérifie que la base répond ; crée la table si elle manque. */
+    void check() throws SQLException {
+        open().close();
     }
 
     PlayerState load(UUID id) throws SQLException {
-        try (Connection c = source.getConnection();
+        try (Connection c = open();
              PreparedStatement ps = c.prepareStatement("SELECT data FROM shguide_joueurs WHERE uuid = ?")) {
             ps.setString(1, id.toString());
             try (ResultSet rs = ps.executeQuery()) {
@@ -49,7 +66,7 @@ final class GuideStore {
     Map<UUID, PlayerState> newcomers(LocalDate since) throws SQLException {
         Map<UUID, PlayerState> out = new HashMap<>();
         // une ligne pas touchée depuis ne peut pas être celle d'un nouveau : son JSON n'est pas ouvert
-        try (Connection c = source.getConnection();
+        try (Connection c = open();
              PreparedStatement ps = c.prepareStatement("SELECT uuid, data FROM shguide_joueurs WHERE updated_at >= ? "
                      + "AND JSON_VALUE(data, '$.firstDay') >= ?")) {
             ps.setString(1, since.minusDays(1) + " 00:00:00");
@@ -76,7 +93,7 @@ final class GuideStore {
     }
 
     void save(UUID id, String name, String json) throws SQLException {
-        try (Connection c = source.getConnection(); PreparedStatement ps = c.prepareStatement(
+        try (Connection c = open(); PreparedStatement ps = c.prepareStatement(
                 "INSERT INTO shguide_joueurs (uuid, name, data) VALUES (?, ?, ?) "
                         + "ON DUPLICATE KEY UPDATE name = VALUES(name), data = VALUES(data)")) {
             ps.setString(1, id.toString());
