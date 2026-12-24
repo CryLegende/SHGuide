@@ -153,7 +153,7 @@ final class TitreSeul extends PacketListenerAbstract {
                 : new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSystemChatMessage(e).getMessage();
         String text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(message);
         for (java.util.regex.Pattern pattern : hidden) {
-            if (pattern.matcher(text).find()) {
+            if (pattern.matcher(text).lookingAt()) {
                 e.setCancelled(true);
                 return;
             }

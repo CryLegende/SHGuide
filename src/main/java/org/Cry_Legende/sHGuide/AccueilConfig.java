@@ -28,10 +28,11 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
 
     /**
      * « barTicks » : ticks entre deux mises à jour de la barre ; « fullTicks » : temps où une étape faite la garde pleine ;
-     * « time » : heure du jeu montrée au joueur tant qu'il apprend, -1 pour celle du serveur.
+     * « time » : heure du jeu montrée au joueur tant qu'il apprend, -1 pour celle du serveur ; « whileIf » : le tutoriel
+     * s'arrête, sans rien donner, pour un joueur chez qui l'une de ces conditions est fausse.
      */
     record Tutorial(List<Step> steps, BossBar.Color color, List<String> end, String endText, int checkSeconds, int barTicks,
-                    int fullTicks, List<java.util.regex.Pattern> hidden, long time) {
+                    int fullTicks, List<java.util.regex.Pattern> hidden, long time, List<String> whileIf) {
     }
 
     /**
@@ -80,7 +81,7 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
     static final AccueilConfig DISABLED = new AccueilConfig(false,
             new Stay(10, "", "", List.of(), BossBar.Color.YELLOW, "", true),
             new Tomorrow(3, "", List.of(), "", List.of(), 60, 15, BossBar.Color.BLUE),
-            new Tutorial(List.of(), BossBar.Color.GREEN, List.of(), "", 2, 4, 25, List.of(), -1),
+            new Tutorial(List.of(), BossBar.Color.GREEN, List.of(), "", 2, 4, 25, List.of(), -1, List.of()),
             null,
             new Arrow(false, "SPECTRAL_ARROW", 0.8f, 2.2, 0.7, 6, 4, -1, 0, 0.6f, 0.35, FlecheReglages.DEFAULT));
 
@@ -103,7 +104,7 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
                 color(t.getString("couleur-barre", "GREEN")), List.copyOf(t.getStringList("fin")), t.getString("fin-texte", ""),
                 Math.max(1, t.getInt("verification-secondes", 2)), Math.max(1, t.getInt("barre-ticks", 4)),
                 Math.max(0, t.getInt("barre-pleine-ticks", 25)), hidden(t.getStringList("messages-caches")),
-                Math.max(-1, t.getLong("heure", -1)));
+                Math.max(-1, t.getLong("heure", -1)), List.copyOf(conditions(t, "", "tant-que")));
         ConfigurationSection a = c.getConfigurationSection("arrivee");
         Arrival arrival = a == null || a.getString("monde", "").isEmpty() ? null : new Arrival(a.getString("monde"),
                 a.getDouble("hauteur", 18), Math.max(0, a.getInt("chute-secondes", 7)),
@@ -185,7 +186,7 @@ record AccueilConfig(boolean enabled, Stay stay, Tomorrow tomorrow, Tutorial tut
         List<String> out = s.getStringList(key);
         for (String cond : out) {
             if (!Condition.valid(cond)) {
-                throw new IllegalArgumentException("accueil.tutoriel.etapes." + id + "." + key + " : condition sans opérateur, " + cond);
+                throw new IllegalArgumentException("accueil.tutoriel." + (id.isEmpty() ? "" : "etapes." + id + ".") + key + " : condition sans opérateur, " + cond);
             }
         }
         return out;

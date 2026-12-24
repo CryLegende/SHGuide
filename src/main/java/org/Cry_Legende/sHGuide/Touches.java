@@ -17,19 +17,40 @@ final class Touches {
 
     private static final Pattern TOKEN = Pattern.compile("\\{touche:([A-Za-z0-9_.]{1,60})}");
 
+    /** « touche {touche:…} » : sur Bedrock, le mot « touche » part avec elle. */
+    private static final Pattern NAMED = Pattern.compile("(?iu)(?:la )?touche ((?:&[0-9a-fk-or])*)(?=\\{touche:)");
+
     private static volatile Map<String, String> defaults = Map.of("key.swapOffhand", "F");
+    private static volatile Map<String, String> bedrock = Map.of("key.swapOffhand", "/menu");
+    private static volatile String bedrockPrefix = ".";
 
     private Touches() {
     }
 
-    /** Section touches de config.yml : « swapOffhand: F » pour key.swapOffhand. */
-    static void read(ConfigurationSection c) {
+    /** Sections touches et touches-bedrock de config.yml : « swapOffhand: F » pour key.swapOffhand. */
+    static void read(ConfigurationSection java, ConfigurationSection withoutKeyboard) {
+        defaults = names(java, "F");
+        bedrock = names(withoutKeyboard, "/menu");
+        bedrockPrefix = withoutKeyboard == null ? "." : withoutKeyboard.getString("prefixe", ".");
+    }
+
+    private static Map<String, String> names(ConfigurationSection c, String menu) {
         Map<String, String> read = new HashMap<>();
         if (c != null) {
-            c.getKeys(false).forEach(key -> read.put("key." + key, c.getString(key, "")));
+            c.getKeys(false).stream().filter(key -> !key.equals("prefixe")).forEach(key -> read.put("key." + key, c.getString(key, "")));
         }
-        read.putIfAbsent("key.swapOffhand", "F");
-        defaults = Map.copyOf(read);
+        read.putIfAbsent("key.swapOffhand", menu);
+        return Map.copyOf(read);
+    }
+
+    /** Joueur Bedrock (Geyser) : son pseudo commence par « prefixe », et il n'a pas de clavier. */
+    static boolean isBedrock(String name) {
+        return !bedrockPrefix.isEmpty() && name.startsWith(bedrockPrefix);
+    }
+
+    /** « Appuyez sur la touche F » devient « Appuyez sur /menu » : les touches écrites en toutes lettres, sans le mot « touche ». */
+    static String bedrock(String text) {
+        return text == null || !text.contains("{touche:") ? text : fill(NAMED.matcher(text).replaceAll("$1"), bedrock);
     }
 
     /** Le composant avec la vraie touche du joueur à la place des jetons. */
@@ -41,6 +62,10 @@ final class Touches {
     /** Le texte seul, avec la touche d'origine. */
     static String plain(String text) {
         return text == null || !text.contains("{touche:") ? text
-                : TOKEN.matcher(text).replaceAll(match -> Matcher.quoteReplacement(defaults.getOrDefault(match.group(1), match.group(1))));
+                : fill(text, defaults);
+    }
+
+    private static String fill(String text, Map<String, String> names) {
+        return TOKEN.matcher(text).replaceAll(match -> Matcher.quoteReplacement(names.getOrDefault(match.group(1), match.group(1))));
     }
 }

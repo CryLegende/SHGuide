@@ -251,7 +251,7 @@ record Settings(ZoneId zone, int checkSeconds, int checkPerTick, Map<String, Int
         }
 
         ConfigurationSection db = need(c, "base-de-donnees");
-        Touches.read(c.getConfigurationSection("touches"));
+        Touches.read(c.getConfigurationSection("touches"), c.getConfigurationSection("touches-bedrock"));
         return new Settings(ZoneId.of(c.getString("fuseau", "Europe/Paris")),
                 Math.max(1, c.getInt("verification-secondes", 10)), Math.max(1, c.getInt("verification-par-tick", 1)), Map.copyOf(slow),
                 Math.max(0, c.getInt("depart-apres-connexion-secondes", 30)),

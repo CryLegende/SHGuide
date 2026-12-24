@@ -38,7 +38,7 @@ public final class Messages {
         if (text.isEmpty()) {
             return;
         }
-        Component line = chat(text);
+        Component line = chat(to, text);
         String command = text("clics." + key);
         if (!command.isBlank() && to instanceof Player) {
             line = line.style(line.style().merge(click("/" + command)));
@@ -67,7 +67,7 @@ public final class Messages {
     public void sendClickable(Player to, String key, String command, String... replacements) {
         String text = replace(file.getString(key), replacements);
         if (!text.isEmpty()) {
-            to.sendMessage(chat(text).clickEvent(ClickEvent.runCommand("/" + command)));
+            to.sendMessage(chat(to, text).clickEvent(ClickEvent.runCommand("/" + command)));
         }
     }
 
@@ -85,6 +85,11 @@ public final class Messages {
 
     public static Component chat(String text) {
         return Touches.shown(LEGACY.deserialize(text), text);
+    }
+
+    /** Le même texte pour ce joueur : sur Bedrock, sans clavier, « touche F » devient ce que « touches-bedrock » en dit. */
+    public static Component chat(org.bukkit.command.CommandSender to, String text) {
+        return Touches.isBedrock(to.getName()) ? LEGACY.deserialize(Touches.bedrock(text)) : chat(text);
     }
 
     /** Texte d'objet de menu : couleurs lues, sans l'italique que le jeu ajoute. */

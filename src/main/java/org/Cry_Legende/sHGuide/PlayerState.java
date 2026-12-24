@@ -56,6 +56,8 @@ public final class PlayerState {
     public Double tutoBase;
     /** Tutoriel fini (ou jamais commencé pour un ancien joueur). */
     public boolean tutoFinished;
+    /** « tant-que » est faux : ce joueur n'a plus besoin du tutoriel. Relu à chaque connexion, jamais enregistré. */
+    public transient boolean tutoOver;
     /** Séquence d'arrivée sur l'île déjà jouée. */
     public boolean arrived;
     /** Flèche (tutoriel, objectif du moment) coupée par le joueur (/guide fleche). */

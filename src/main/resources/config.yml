@@ -119,6 +119,11 @@ touches:
   swapOffhand: "F"
   inventory: "E"
   chat: "T"
+# Joueurs Bedrock (Geyser), sans clavier : « prefixe » est le début de leur pseudo, et chaque ligne ce qui s'écrit pour eux à la
+# place de « touche {touche:...} ».
+touches-bedrock:
+  prefixe: "."
+  swapOffhand: "/menu"
 
 # Intervalle, en secondes, entre deux vérifications du programme et de l'objectif d'un joueur.
 verification-secondes: 10
@@ -522,11 +527,16 @@ moments:
 #     # Ticks entre deux mises à jour de la barre, et temps où elle reste pleine quand une étape vient d'être faite.
 #     barre-ticks: 4
 #     barre-pleine-ticks: 25
-#     # Messages du serveur que le joueur ne reçoit pas tant qu'il est dans le tutoriel : expressions régulières cherchées dans
-#     # le texte sans couleurs, majuscules ignorées (demande packetevents). Pour les rappels et les annonces, jamais une réponse.
+#     # Messages du serveur que le joueur ne reçoit pas tant qu'il est dans le tutoriel : le début exact de chacun, sans
+#     # couleurs, majuscules ignorées (expressions régulières, demande packetevents). Pour les rappels et les annonces, jamais
+#     # une réponse ni un mot qu'un joueur pourrait écrire. Une annonce qui sait se taire à la source vaut mieux.
 #     messages-caches: []
 #     # Heure du jeu montrée au joueur, à lui seul, tant qu'il est dans le tutoriel (6000 : midi) ; -1 : celle du serveur.
 #     heure: 6000
+#     # Conditions pour que le tutoriel reste ouvert, relues à la connexion puis à chaque vérification : un habitué qui ne l'a
+#     # jamais fini n'a plus ni barre, ni relances, ni messages cachés. Vide : jusqu'au bout.
+#     tant-que:
+#       - "%shplaytime_heures% < 5"
 #     etapes:
 #       arbre:
 #         texte: "Coupez l'arbre de votre île"

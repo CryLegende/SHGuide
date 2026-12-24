@@ -92,7 +92,8 @@ final class GuideExpansion extends PlaceholderExpansion {
             case "tutoriel_fini":
                 return s.state.tutoFinished ? "oui" : "non";
             case "tutoriel_etape":
-                return Integer.toString(Accueil.stepNumber(s.state, plugin.settings().accueil()));
+                return Accueil.tutorialActive(s.state, plugin.settings().accueil())
+                        ? Integer.toString(Accueil.stepNumber(s.state, plugin.settings().accueil())) : "0";
             case "tutoriel_total":
                 return Integer.toString(plugin.settings().accueil().tutorial().steps().size());
             case "tutoriel_texte": {

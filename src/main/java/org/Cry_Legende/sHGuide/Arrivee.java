@@ -38,6 +38,9 @@ final class Arrivee implements Listener {
     }
 
     void close() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            daylight(p, false, -1);
+        }
         if (alone != null) {
             alone.close();
         }
@@ -57,7 +60,9 @@ final class Arrivee implements Listener {
 
     /** Le joueur est en plein tutoriel : les rappels et les annonces de « messages-caches » lui sont épargnés. */
     void learning(Player p, boolean now) {
-        daylight(p, now, plugin.settings().accueil().tutorial().time());
+        AccueilConfig c = plugin.settings().accueil();
+        // seulement dans le monde des îles : le spawn garde l'heure que lui donne une fête
+        daylight(p, now && c.arrival() != null && p.getWorld().getName().equals(c.arrival().world()), c.tutorial().time());
         if (alone != null) {
             alone.hide(plugin.settings().accueil().tutorial().hidden());
             alone.learning(p.getUniqueId(), now);
@@ -220,8 +225,8 @@ final class Arrivee implements Listener {
 
     /** Titre de l'arrivée, seul à l'écran jusqu'à la fin de la descente si « titre-seul ». */
     private void showTitle(Player p, AccueilConfig.Arrival a) {
-        Component title = Messages.chat(Messages.replace(a.title(), "joueur", p.getName()));
-        Component subtitle = Messages.chat(Messages.replace(a.subtitle(), "joueur", p.getName()));
+        Component title = Messages.chat(p, Messages.replace(a.title(), "joueur", p.getName()));
+        Component subtitle = Messages.chat(p, Messages.replace(a.subtitle(), "joueur", p.getName()));
         if (alone == null || !a.alone()) {
             p.showTitle(Title.title(title, subtitle,
                     Title.Times.times(ticks(a.fadeIn()), ticks(a.stay()), ticks(a.fadeOut()))));

@@ -67,6 +67,32 @@ class AccueilEtapesTest {
     }
 
     @Test
+    void unJoueurBedrockNaPasDeClavier() {
+        assertTrue(Touches.isBedrock(".Steve"));
+        assertFalse(Touches.isBedrock("Steve"));
+        assertEquals("&f&e/menu&f, puis &aVendre", Touches.bedrock("&ftouche &e{touche:key.swapOffhand}&f, puis &aVendre"));
+        assertEquals("Le menu (/menu)", Touches.bedrock("Le menu ({touche:key.swapOffhand})"));
+        assertFalse(contains(Messages.chat("rien")));
+    }
+
+    @Test
+    void leTutorielSArretePourUnHabitue() {
+        AccueilConfig c = read("""
+                    arbre:
+                      fait-si: ["%f% == oui"]
+                  tant-que: ["%heures% < 5"]
+                """);
+        assertEquals(List.of("%heures% < 5"), c.tutorial().whileIf());
+        PlayerState s = new PlayerState();
+        s.firstDay = "2026-12-24";
+        assertTrue(Accueil.tutorialActive(s, c));
+        s.tutoOver = true;
+        assertFalse(Accueil.tutorialActive(s, c));
+        // jamais enregistré : la condition est relue à chaque connexion
+        assertFalse(GuideStore.toJson(s).contains("tutoOver"));
+    }
+
+    @Test
     void laToucheDuJoueur() {
         assertEquals("Touche F ici", Touches.plain("Touche {touche:key.swapOffhand} ici"));
         assertEquals("key.inconnue", Touches.plain("{touche:key.inconnue}"));

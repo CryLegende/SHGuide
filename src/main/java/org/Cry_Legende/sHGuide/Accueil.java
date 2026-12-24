@@ -72,7 +72,15 @@ final class Accueil {
     }
 
     static boolean tutorialActive(PlayerState s, AccueilConfig c) {
-        return c.enabled() && s.firstDay != null && !s.tutoFinished && !c.tutorial().steps().isEmpty();
+        return c.enabled() && s.firstDay != null && !s.tutoFinished && !s.tutoOver && !c.tutorial().steps().isEmpty();
+    }
+
+    /** « tant-que » : relu à la connexion puis à chaque vérification, tant que le tutoriel n'est pas fini. */
+    private static void checkStillNeeded(Player p, PlayerState s, AccueilConfig c) {
+        if (!s.tutoFinished && !c.tutorial().whileIf().isEmpty()) {
+            Resolver r = Placeholders.of(p);
+            s.tutoOver = !c.tutorial().whileIf().stream().allMatch(expr -> Condition.test(expr, r));
+        }
     }
 
     /** Première étape pas encore faite ; null si tout est fait. */
@@ -107,6 +115,7 @@ final class Accueil {
         if (!c.enabled() || s.state.firstDay == null) {
             return;
         }
+        checkStillNeeded(p, s.state, c);
         LocalDate today = plugin.today();
         long days = daysSinceFirst(s.state, today);
         AccueilConfig.Tomorrow t = c.tomorrow();
@@ -185,7 +194,7 @@ final class Accueil {
         waitingTitles.remove(p.getUniqueId());
         String subtitle = st.subtitleAway().isEmpty() || here(st, Placeholders.of(p)) ? st.subtitle() : st.subtitleAway();
         if (!st.title().isEmpty() || !subtitle.isEmpty()) {
-            p.showTitle(net.kyori.adventure.title.Title.title(Messages.chat(st.title()), Messages.chat(subtitle),
+            p.showTitle(net.kyori.adventure.title.Title.title(Messages.chat(p, st.title()), Messages.chat(p, subtitle),
                     net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(300), java.time.Duration.ofMillis(3500),
                             java.time.Duration.ofMillis(700))));
         }
@@ -231,7 +240,7 @@ final class Accueil {
             if (action.equals("titre") || away && action.startsWith("barre ")) {
                 title(p, st);
             } else if (action.startsWith("barre ")) {
-                p.sendActionBar(Messages.chat(action.substring(6)));
+                p.sendActionBar(Messages.chat(p, action.substring(6)));
             } else {
                 plugin.runCommands(p, List.of(action));
             }
@@ -268,6 +277,9 @@ final class Accueil {
                 continue;
             }
             boolean check = second && seconds % c.tutorial().checkSeconds() == 0;
+            if (check) {
+                checkStillNeeded(p, s.state, c);
+            }
             if (second) {
                 plugin.arrivee().learning(p, tutorialActive(s.state, c));
             }
@@ -403,7 +415,8 @@ final class Accueil {
         plugin.runCommands(p, st.start());
         AccueilConfig c = plugin.settings().accueil();
         LocalDate today = plugin.today();
-        if (st.id().equals(c.stay().fromStep()) && stayActive(s.state, c, today)) {
+        // l'étape demande ce cadeau : il vient même à un joueur revenu longtemps après son premier jour
+        if (st.id().equals(c.stay().fromStep()) && !s.state.welcome.contains("rester") && !c.stay().commands().isEmpty()) {
             giveStay(p, s, c, today, "accueil-tutoriel");
         }
         // le tout premier titre attend que le joueur soit posé sur son île (landed)
@@ -487,13 +500,13 @@ final class Accueil {
         Bar shown = bars.get(p.getUniqueId());
         float clamped = Math.max(0f, Math.min(1f, progress));
         if (shown == null) {
-            shown = new Bar(BossBar.bossBar(Messages.chat(text), clamped, color, BossBar.Overlay.PROGRESS), text);
+            shown = new Bar(BossBar.bossBar(Messages.chat(p, text), clamped, color, BossBar.Overlay.PROGRESS), text);
             bars.put(p.getUniqueId(), shown);
             p.showBossBar(shown.bar);
             return;
         }
         if (!text.equals(shown.text)) {
-            shown.bar.name(Messages.chat(text));
+            shown.bar.name(Messages.chat(p, text));
             shown.text = text;
         }
         shown.bar.progress(clamped);
