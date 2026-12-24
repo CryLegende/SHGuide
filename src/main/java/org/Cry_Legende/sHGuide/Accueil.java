@@ -74,9 +74,12 @@ final class Accueil {
     }
 
     static boolean stayActive(PlayerState s, AccueilConfig c, LocalDate today) {
+        // relu chaque seconde pour tout joueur venu depuis l'accueil : presque tous ont déjà leur cadeau, la date n'est lue qu'après
+        if (!c.enabled() || s.firstDay == null || s.welcome.contains("rester") || c.stay().minutes() <= 0 || c.stay().commands().isEmpty()) {
+            return false;
+        }
         long days = daysSinceFirst(s, today);
-        return c.enabled() && days >= 0 && days <= c.tomorrow().days() && !s.welcome.contains("rester")
-                && c.stay().minutes() > 0 && !c.stay().commands().isEmpty();
+        return days >= 0 && days <= c.tomorrow().days();
     }
 
     static boolean tutorialActive(PlayerState s, AccueilConfig c) {
@@ -94,11 +97,18 @@ final class Accueil {
     }
 
     /** « tant-que » : relu à la connexion puis à chaque vérification, tant que le tutoriel n'est pas fini. */
-    private static void checkStillNeeded(Player p, PlayerState s, AccueilConfig c) {
+    private void checkStillNeeded(Player p, PlayerState s, AccueilConfig c) {
         if (!s.tutoFinished && !c.tutorial().whileIf().isEmpty()) {
-            Resolver r = Placeholders.of(p);
-            s.tutoOver = !c.tutorial().whileIf().stream().allMatch(expr -> Condition.test(expr, r));
+            s.tutoOver = over(c.tutorial().whileIf(), Placeholders.of(p), plugin.today().toString().equals(s.firstDay));
         }
+    }
+
+    /**
+     * Vrai si une condition de « tant-que » est fausse. Le premier jour, une variable qu'on ne peut pas lire (son plugin charge encore
+     * le joueur, ou n'est plus là) ne ferme rien : un débutant garde son tutoriel.
+     */
+    static boolean over(List<String> whileIf, Resolver r, boolean firstDay) {
+        return whileIf.stream().anyMatch(expr -> !Condition.test(expr, r) && !(firstDay && Condition.unreadable(expr, r)));
     }
 
     /** Première étape pas encore faite ; null si tout est fait. */
@@ -531,7 +541,8 @@ final class Accueil {
     private boolean checkStep(Player p, Sessions.Session s, AccueilConfig c, AccueilConfig.Step st, Resolver r, long now) {
         if (!st.skipIf().isEmpty() && st.skipIf().stream().allMatch(cond -> Condition.test(cond, r))) {
             s.state.tutoDone.add(st.id());
-            s.dirty = true;
+            // enregistrée avant sa récompense, ici comme plus bas et à la fin : un arrêt brutal ne la redonne pas
+            plugin.sessions().saveNow(p);
             plugin.runCommands(p, st.reward());
             plugin.runCommands(p, st.skipCommands());
             AccueilConfig.Step after = currentStep(s.state, c);
@@ -552,7 +563,7 @@ final class Accueil {
         int total = c.tutorial().steps().size();
         int n = stepNumber(s.state, c);
         s.state.tutoDone.add(st.id());
-        s.dirty = true;
+        plugin.sessions().saveNow(p);
         showStep(p, c, st, n, 1f, OptionalDouble.of(1));
         tutoFullUntil.put(p.getUniqueId(), now + c.tutorial().fullTicks() * 50L);
         p.clearTitle();
@@ -583,7 +594,7 @@ final class Accueil {
     /** La barre, encore pleine, s'efface avec « barre-pleine-ticks ». */
     private void finish(Player p, Sessions.Session s, AccueilConfig c) {
         s.state.tutoFinished = true;
-        s.dirty = true;
+        plugin.sessions().saveNow(p);
         AccueilConfig.Tutorial t = c.tutorial();
         plugin.fleche().setTarget(p, null, "");
         if (t.calm() > 0) {

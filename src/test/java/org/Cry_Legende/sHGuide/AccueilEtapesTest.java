@@ -93,6 +93,35 @@ class AccueilEtapesTest {
     }
 
     @Test
+    void uneVariableIllisibleNeFermePasLeTutorielDuPremierJour() {
+        List<String> tantQue = List.of("%heures% < 5");
+        assertFalse(Accueil.over(tantQue, text -> text.replace("%heures%", "2"), false));
+        assertTrue(Accueil.over(tantQue, text -> text.replace("%heures%", "7"), true));
+        // le plugin du temps de jeu charge encore ce joueur, ou n'est plus là : la variable reste écrite telle quelle
+        assertFalse(Accueil.over(tantQue, text -> text, true));
+        assertTrue(Accueil.over(tantQue, text -> text, false));
+    }
+
+    @Test
+    void leCadeauDeBienvenueNeCompteQueLesPremiersJours() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("rester.minutes", 10);
+        yaml.set("rester.commandes", List.of("[console] cadeau {joueur}"));
+        yaml.set("demain.jours", 3);
+        AccueilConfig c = AccueilConfig.read(yaml);
+        java.time.LocalDate day = java.time.LocalDate.of(2026, 12, 24);
+        PlayerState s = new PlayerState();
+        assertFalse(Accueil.stayActive(s, c, day));
+        s.firstDay = "2026-12-24";
+        assertTrue(Accueil.stayActive(s, c, day));
+        assertTrue(Accueil.stayActive(s, c, day.plusDays(3)));
+        assertFalse(Accueil.stayActive(s, c, day.plusDays(4)));
+        assertFalse(Accueil.stayActive(s, c, day.minusDays(1)));
+        s.welcome.add("rester");
+        assertFalse(Accueil.stayActive(s, c, day));
+    }
+
+    @Test
     void leCompteurDeLaBarre() {
         AccueilConfig c = read("""
                     generateur:

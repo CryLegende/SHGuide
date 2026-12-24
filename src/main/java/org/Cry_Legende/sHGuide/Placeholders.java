@@ -12,6 +12,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Lecture des placeholders d'un joueur : PlaceholderAPI, sauf deux raccourcis.
@@ -43,6 +46,12 @@ final class Placeholders {
     private static final Map<UUID, Map<Statistic, Total>> KEPT = new ConcurrentHashMap<>();
     private static volatile long keepNanos;
 
+    /** Textes dont une variable est en panne, et l'heure où la console l'a dit : une fois toutes les dix minutes chacun. */
+    private static final Map<String, Long> SAID = new ConcurrentHashMap<>();
+    private static final int MAX_SAID = 200;
+    private static final long SAY_AGAIN_MILLIS = 600_000;
+    private static final Logger LOG = Logger.getLogger("SHGuide");
+
     private Placeholders() {
     }
 
@@ -73,7 +82,28 @@ final class Placeholders {
                 // la statistique reste lisible par PlaceholderAPI
             }
         }
-        return PlaceholderAPI.setPlaceholders(p, text);
+        return guarded(text, t -> PlaceholderAPI.setPlaceholders(p, t));
+    }
+
+    /**
+     * Une variable qui plante dans le plugin d'à côté ne plante pas le guide : le texte reste écrit tel quel, comme si ce plugin
+     * n'était pas là. Sans cela, un seul joueur dont une variable est en panne arrêterait le tutoriel des suivants.
+     */
+    static String guarded(String text, UnaryOperator<String> reader) {
+        try {
+            return reader.apply(text);
+        } catch (RuntimeException | LinkageError e) {
+            long now = System.currentTimeMillis();
+            Long said = SAID.get(text);
+            if (said == null || now - said > SAY_AGAIN_MILLIS) {
+                if (SAID.size() >= MAX_SAID) {
+                    SAID.clear();
+                }
+                SAID.put(text, now);
+                LOG.log(Level.WARNING, "Variable en panne, le texte reste tel quel : " + text, e);
+            }
+            return text;
+        }
     }
 
     /** La statistique dont ce texte, tout entier, demande le total ; null pour tout autre texte. */

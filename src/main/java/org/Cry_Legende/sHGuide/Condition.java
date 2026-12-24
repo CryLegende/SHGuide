@@ -3,6 +3,7 @@ package org.Cry_Legende.sHGuide;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -16,6 +17,7 @@ final class Condition {
     /** Une expression qui ne se compile pas ne trouve jamais rien. */
     private static final Pattern NEVER = Pattern.compile("(?!)");
     private static final int MAX_PATTERNS = 256;
+    private static final Pattern VARIABLE = Pattern.compile("%[^%\\s]+%");
     /** Expressions des conditions « ~ », compilées une fois : celles de la config reviennent à chaque vérification de chaque joueur. */
     private static final Map<String, Pattern> PATTERNS = new ConcurrentHashMap<>();
 
@@ -32,6 +34,11 @@ final class Condition {
             }
         }
         return false;
+    }
+
+    /** Vrai si une variable de la condition reste écrite telle quelle : son plugin n'a rien à dire de ce joueur, ou n'est pas là. */
+    static boolean unreadable(String expr, Resolver r) {
+        return VARIABLE.matcher(expr).results().map(MatchResult::group).anyMatch(variable -> r.resolve(variable).equals(variable));
     }
 
     private static Pattern pattern(String regex) {

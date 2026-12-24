@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -36,6 +38,15 @@ class PlaceholdersTest {
         assertNull(Placeholders.total("a %statistic_mine_block%"));
         assertNull(Placeholders.total("%shguide_serie%"));
         assertNull(Placeholders.total(""));
+    }
+
+    @Test
+    void uneVariableEnPanneLaisseSonTexte() {
+        Logger.getLogger("SHGuide").setLevel(Level.OFF);
+        assertEquals("Niveau 12", Placeholders.guarded("Niveau %metier%", t -> t.replace("%metier%", "12")));
+        assertEquals("Niveau %metier%", Placeholders.guarded("Niveau %metier%", t -> {
+            throw new IllegalStateException("plugin d'à côté en panne");
+        }));
     }
 
     /** Joueur d'essai : chaque statistique de type vaut « each », et compte combien de fois elle est lue. */
