@@ -517,7 +517,8 @@ moments:
 #   #   passe-si     conditions toutes vraies = étape passée sans un mot, sa récompense est donnée quand même (une étape qui ne
 #   #                vaut pas pour ce joueur, par exemple une touche qu'il n'a pas) ; si-passee : commandes lancées alors
 #   #   ici-si       conditions : le joueur est là où l'étape se fait ; tant qu'elles sont fausses, sous-titre-ailleurs remplace
-#   #                sous-titre (« touche F, puis Retourner sur mon île »). Le titre revient quand il arrive au bon endroit.
+#   #                sous-titre (« touche F, puis Aller sur mon île »). Le titre revient quand il arrive au bon endroit ; juste
+#   #                après une téléportation, il attend trois secondes de savoir où est le joueur.
 #   #   relances     pour un joueur qui n'avance plus, « secondes action », l'AFK ne compte pas : « 15 titre » remontre le titre,
 #   #                « 30 barre texte » écrit au-dessus de la barre d'objets, « 45 [console] commande » lance une commande
 #   #   Dans texte, titre, sous-titre et relances, {touche:key.swapOffhand} écrit la touche que ce joueur a réglée.

@@ -136,7 +136,8 @@ final class Accueil {
         LocalDate today = plugin.today();
         long days = daysSinceFirst(s.state, today);
         AccueilConfig.Tomorrow t = c.tomorrow();
-        if (days == 0 && s.state.welcome.contains("rester") && !t.commands().isEmpty() && t.barSeconds() > 0) {
+        // pendant le tutoriel, une seule barre : la sienne ; « revenez demain » se dit à sa fin (afterEnd)
+        if (days == 0 && s.state.welcome.contains("rester") && !t.commands().isEmpty() && t.barSeconds() > 0 && !tutorialActive(s.state, c)) {
             tomorrowUntil.put(p.getUniqueId(), System.currentTimeMillis() + t.barSeconds() * 1000L);
         }
         if (days < 1 || days > t.days() || s.state.welcome.contains("demain") || t.commands().isEmpty()) {
@@ -238,7 +239,15 @@ final class Accueil {
     }
 
     private void show(Player p, AccueilConfig.Step st) {
-        String subtitle = st.subtitleAway().isEmpty() || here(st, Placeholders.of(p)) ? st.subtitle() : st.subtitleAway();
+        boolean away = !st.subtitleAway().isEmpty() && !here(st, Placeholders.of(p));
+        long settling = away ? plugin.arrivee().settling(p.getUniqueId()) : 0;
+        if (settling > 0) {
+            // téléporté à l'instant, peut-être en deux fois (l'île d'un ami) : « allez là-bas » attend de savoir où il arrive
+            waitingTitles.put(p.getUniqueId(), st.id());
+            notBefore.put(p.getUniqueId(), System.currentTimeMillis() + settling);
+            return;
+        }
+        String subtitle = away ? st.subtitleAway() : st.subtitle();
         if (!st.title().isEmpty() || !subtitle.isEmpty()) {
             big(p, st.title(), subtitle);
         }

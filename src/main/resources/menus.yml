@@ -876,7 +876,7 @@ menus:
       ile:
         case: 11
         icone: GRASS_BLOCK
-        nom: "&aRetourner sur mon île"
+        nom: "&aAller sur mon île"
         lore:
           - ""
           - "&8&l« &7Vous téléporte sur votre île. &8&l»"

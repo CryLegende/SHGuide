@@ -31,6 +31,9 @@ final class Arrivee implements Listener {
     private final java.util.Set<java.util.UUID> landing = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Joueurs à qui « heure » est montrée. */
     private final java.util.Set<java.util.UUID> daylit = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Heure de la dernière téléportation de chacun. Une île quittée pour une autre passe par le spawn : deux coup sur coup. */
+    private final java.util.Map<java.util.UUID, Long> moved = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long SETTLED_MILLIS = 3000;
 
     Arrivee(SHGuide plugin) {
         this.plugin = plugin;
@@ -94,6 +97,17 @@ final class Arrivee implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent e) {
+        moved.put(e.getPlayer().getUniqueId(), System.currentTimeMillis());
+    }
+
+    /** Millisecondes avant de pouvoir dire où est ce joueur : 0, ou ce qu'il reste des trois secondes après une téléportation. */
+    long settling(java.util.UUID id) {
+        Long at = moved.get(id);
+        return at == null ? 0 : Math.max(0, at + SETTLED_MILLIS - System.currentTimeMillis());
+    }
+
     /** Vrai entre l'arrivée du nouveau joueur et le moment où il pose le pied sur son île. */
     boolean landing(Player p) {
         return landing.contains(p.getUniqueId());
@@ -120,6 +134,7 @@ final class Arrivee implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         landing.remove(e.getPlayer().getUniqueId());
         daylit.remove(e.getPlayer().getUniqueId());
+        moved.remove(e.getPlayer().getUniqueId());
         if (alone != null) {
             alone.release(e.getPlayer().getUniqueId());
             alone.learning(e.getPlayer().getUniqueId(), false);
