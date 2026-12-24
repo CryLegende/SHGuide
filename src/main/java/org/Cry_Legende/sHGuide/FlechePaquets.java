@@ -15,6 +15,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSp
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import net.kyori.adventure.text.Component;
+import org.Cry_Legende.socle.Numeros;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -32,22 +33,22 @@ import java.util.UUID;
 final class FlechePaquets {
 
     // Métadonnées (26.3) : drapeaux de l'entité, puis celles d'un display, d'un item display et d'un text display
-    private static final int FLAGS = 0;
+    private static final int FLAGS = Numeros.DRAPEAUX;
     private static final byte GLOWING = 0x40;
-    private static final int DELAY = 8;
-    private static final int TURN_TICKS = 9;
-    private static final int MOVE_TICKS = 10;
-    private static final int SCALE = 12;
-    private static final int ROTATION = 13;
-    private static final int BILLBOARD = 15;
+    private static final int DELAY = Numeros.DELAI_FONDU;
+    private static final int TURN_TICKS = Numeros.DUREE_FONDU;
+    private static final int MOVE_TICKS = Numeros.DUREE_DEPLACEMENT;
+    private static final int SCALE = Numeros.ECHELLE;
+    private static final int ROTATION = Numeros.ROTATION_GAUCHE;
+    private static final int BILLBOARD = Numeros.FACE_AU_JOUEUR;
     private static final byte CENTER = 3;
-    private static final int BRIGHTNESS = 16;
+    private static final int BRIGHTNESS = Numeros.LUMIERE;
     private static final int FULL_BRIGHT = 15 << 4 | 15 << 20;
-    private static final int GLOW_COLOR = 22;
-    private static final int ITEM = 23;
-    private static final int TEXT = 23;
-    private static final int BACKGROUND = 25;
-    private static final int STYLE = 27;
+    private static final int GLOW_COLOR = Numeros.COULEUR_CONTOUR;
+    private static final int ITEM = Numeros.OBJET;
+    private static final int TEXT = Numeros.TEXTE;
+    private static final int BACKGROUND = Numeros.FOND;
+    private static final int STYLE = Numeros.STYLE_TEXTE;
     private static final byte SHADOW = 0x01;
 
     private FlechePaquets() {
