@@ -285,6 +285,8 @@ final class Accueil {
             stall.millis = 0;
             stall.sent = 0;
             stall.seen = now;
+            // le titre de la nouvelle étape vient de partir (begin) : il ne se remontre pas comme pour un joueur « revenu »
+            stall.away = false;
             return;
         }
         boolean counts = c.stay().countIf().isEmpty() || Condition.test(c.stay().countIf(), r);
