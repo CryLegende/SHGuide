@@ -90,9 +90,28 @@ class NouveautesTest {
         s.firstDay = "2026-11-24";
         assertEquals(List.of(), ids(n.unread(s, TODAY, 30)));
         s.firstDay = "2026-11-23";
-        assertTrue(n.markRead(s, List.of(n.out(TODAY).get(0))));
+        assertTrue(n.markRead(s, List.of(n.out(TODAY).get(0)), TODAY, 30));
         assertEquals(List.of("vente"), ids(n.unread(s, TODAY, 30)));
-        assertFalse(n.markRead(s, List.of(n.out(TODAY).get(0))));
+        assertFalse(n.markRead(s, List.of(n.out(TODAY).get(0)), TODAY, 30));
+    }
+
+    @Test
+    void openingTheScreenReadsEveryPage() {
+        Nouveautes n = news(THREE);
+        PlayerState s = PlayerState.fresh("Cry");
+        assertTrue(n.markRead(s, n.unread(s, TODAY, 30), TODAY, 30));
+        assertEquals(0, n.unreadCount(s, TODAY, 30));
+        assertFalse(n.markRead(s, n.unread(s, TODAY, 30), TODAY, 30));
+    }
+
+    @Test
+    void newsTooOldToBeSignalledAreForgotten() {
+        Nouveautes n = news(THREE);
+        PlayerState s = PlayerState.fresh("Cry");
+        assertTrue(n.markRead(s, n.unread(s, TODAY, 90), TODAY, 90));
+        assertTrue(s.newsRead.contains("vieille"));
+        assertTrue(n.markRead(s, List.of(), TODAY, 30));
+        assertEquals(java.util.Set.of("deco", "vente"), s.newsRead);
     }
 
     @Test
@@ -100,7 +119,7 @@ class NouveautesTest {
         PlayerState s = PlayerState.fresh("Cry");
         s.newsRead.add("retiree");
         s.newsRead.add("vente");
-        assertTrue(news(THREE).markRead(s, List.of()));
+        assertTrue(news(THREE).markRead(s, List.of(), TODAY, 30));
         assertEquals(java.util.Set.of("vente"), s.newsRead);
     }
 

@@ -113,13 +113,17 @@ record Nouveautes(List<Entree> all) {
         return all.stream().filter(n -> n.date().isAfter(seen) && !n.date().isAfter(today)).toList();
     }
 
-    /** Marque ces nouveautés comme vues ; celles retirées du fichier sont oubliées. Vrai si quelque chose a changé. */
-    boolean markRead(PlayerState s, List<Entree> seen) {
+    /**
+     * Marque ces nouveautés comme vues ; celles retirées du fichier, ou trop vieilles pour être encore signalées, sont
+     * oubliées. Vrai si quelque chose a changé.
+     */
+    boolean markRead(PlayerState s, List<Entree> seen, LocalDate today, int recentDays) {
         boolean changed = false;
         for (Entree n : seen) {
             changed |= s.newsRead.add(n.id());
         }
-        changed |= s.newsRead.removeIf(id -> all.stream().noneMatch(n -> n.id().equals(id)));
+        LocalDate oldest = today.minusDays(recentDays);
+        changed |= s.newsRead.removeIf(id -> all.stream().noneMatch(n -> n.id().equals(id) && n.date().isAfter(oldest)));
         return changed;
     }
 }

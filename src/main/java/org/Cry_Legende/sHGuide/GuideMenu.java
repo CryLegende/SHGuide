@@ -12,12 +12,13 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Les écrans de Jake : construits à l'ouverture d'après menus.yml, redessinés sur place après un clic qui change leur contenu. */
 final class GuideMenu {
@@ -31,6 +32,8 @@ final class GuideMenu {
     private static final class Holder implements InventoryHolder {
         final String screen;
         int page;
+        /** Nouveautés pas encore vues quand l'écran s'est ouvert : elles y restent signalées, de page en page. */
+        Set<String> fresh;
         /** Posé par le fil principal, lu par le fil de l'événement du clic. */
         volatile Map<Integer, List<String>> clicks = Map.of();
         Texte.Contexte ctx;
@@ -131,6 +134,16 @@ final class GuideMenu {
                 more.put("pages", Integer.toString(pages));
                 more.put("page_suivante", Jetons.yes(holder.page + 1 < pages));
                 more.put("page_precedente", Jetons.yes(holder.page > 0));
+                if (holder.fresh == null) {
+                    // ouvrir l'écran suffit : Jake n'attend pas que le joueur ait tourné toutes les pages
+                    int recent = plugin.settings().newsRecentDays();
+                    List<Nouveautes.Entree> unread = plugin.nouveautes().unread(s.state, plugin.today(), recent);
+                    holder.fresh = unread.stream().map(Nouveautes.Entree::id).collect(Collectors.toSet());
+                    if (plugin.nouveautes().markRead(s.state, unread, plugin.today(), recent)) {
+                        plugin.sessions().markDirty(p);
+                    }
+                }
+                more.put("nouveautes", Integer.toString(holder.fresh.size()));
             }
             ctx = ctx.with(more, Map.of(), Map.of());
             String phrase = "";
@@ -284,20 +297,15 @@ final class GuideMenu {
 
         private void news(MenusConfig.Zone z, List<Nouveautes.Entree> out) {
             Settings cfg = plugin.settings();
-            LocalDate today = plugin.today();
-            List<Nouveautes.Entree> unread = plugin.nouveautes().unread(s.state, today, cfg.newsRecentDays());
             int from = holder.page * z.slots().size();
             List<Nouveautes.Entree> page = out.subList(Math.min(from, out.size()), Math.min(from + z.slots().size(), out.size()));
             for (int i = 0; i < page.size(); i++) {
                 Nouveautes.Entree n = page.get(i);
-                put(z.slots().get(i), z.templates().get(unread.contains(n) ? "nouvelle" : "vue"), ctx.with(Map.of(
+                put(z.slots().get(i), z.templates().get(holder.fresh.contains(n.id()) ? "nouvelle" : "vue"), ctx.with(Map.of(
                         "titre", n.title(), "icone", n.icon(), "date", n.date().format(cfg.newsDate()), "commande", n.command(),
                         "commande_oui", Jetons.yes(!n.command().isBlank()), "cliquable", Jetons.yes(!n.click().isEmpty())),
                         Map.of(), Map.of("texte", n.lines(plugin.menus().sentence()))));
                 clicks.put(z.slots().get(i), n.click());
-            }
-            if (plugin.nouveautes().markRead(s.state, page)) {
-                plugin.sessions().markDirty(p);
             }
         }
 
