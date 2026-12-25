@@ -1,6 +1,8 @@
 package org.Cry_Legende.sHGuide;
 
+import org.Cry_Legende.socle.Icones;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -189,7 +191,7 @@ final class GuideMenu {
             if (icon.isBlank()) {
                 return;
             }
-            ItemStack it = Icons.make(icon);
+            ItemStack it = Icones.objet(icon, Material.PAPER);
             ItemMeta meta = it.getItemMeta();
             meta.displayName(Messages.item(" "));
             meta.addItemFlags(ItemFlag.values());
@@ -205,7 +207,7 @@ final class GuideMenu {
             if (slot < 0 || slot >= items.length) {
                 return;
             }
-            ItemStack it = Icons.make(Texte.line(m.icon(), c));
+            ItemStack it = Icones.objet(Texte.line(m.icon(), c), Material.PAPER);
             ItemMeta meta = it.getItemMeta();
             meta.displayName(Messages.item(Texte.line(m.name(), c)));
             List<String> lore = Texte.lines(m.lore(), c);

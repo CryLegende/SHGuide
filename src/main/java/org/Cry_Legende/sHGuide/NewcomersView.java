@@ -1,6 +1,8 @@
 package org.Cry_Legende.sHGuide;
 
+import org.Cry_Legende.socle.Icones;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -171,7 +173,7 @@ final class NewcomersView implements Listener {
         if (icon.isBlank()) {
             return;
         }
-        ItemStack it = Icons.make(icon);
+        ItemStack it = Icones.objet(icon, Material.PAPER);
         ItemMeta meta = it.getItemMeta();
         meta.displayName(Messages.item(" "));
         meta.setHideTooltip(true);
@@ -182,7 +184,7 @@ final class NewcomersView implements Listener {
     /** « key » : nom et lore dans messages.yml ; la pile montre « amount », 1 au moins. */
     private void put(Inventory inv, int slot, String icon, String key, Texte.Contexte c, int amount, boolean glint) {
         Messages m = plugin.messages();
-        ItemStack it = Icons.make(icon);
+        ItemStack it = Icones.objet(icon, Material.PAPER);
         ItemMeta meta = it.getItemMeta();
         meta.displayName(Messages.item(Texte.line(m.text(key + ".nom"), c)));
         meta.lore(Texte.lines(m.lines(key + ".lore"), c).stream().map(Messages::item).toList());

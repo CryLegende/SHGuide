@@ -123,7 +123,7 @@ Un jour complet lance `programme-complet`, puis `palier` si la série atteint un
 ## Dépendances
 
 - Obligatoires : `PlaceholderAPI`
-- Optionnelles : `HeadDatabase` (icônes `hdb-<id>`), `packetevents` (la flèche, envoyée en paquets ; sans lui, pas de flèche)
+- Optionnelles : `SHSkins` (base commune des têtes), `packetevents` (la flèche, envoyée en paquets ; sans lui, pas de flèche)
 
 Le guide garde l'état des joueurs dans une base MariaDB (table `shguide_joueurs`, créée toute seule). Une base qui ne répond pas, au démarrage ou à une connexion, est réessayée tant que le joueur est là. Les placeholders des cibles (`fleches`) sont lus hors du fil principal, et celui d'un plugin en panne laisse son texte tel quel : la console le dit, le guide continue.
 

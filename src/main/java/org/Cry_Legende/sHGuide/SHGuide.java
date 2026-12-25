@@ -3,6 +3,7 @@ package org.Cry_Legende.sHGuide;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.Icones;
 import org.Cry_Legende.socle.NomsJeu;
 import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
@@ -173,7 +174,6 @@ public final class SHGuide extends JavaPlugin {
         }
         use(next);
         question.reloaded();
-        Icons.clear();
         messages().send(sender, "reload-ok");
         return true;
     }
@@ -222,7 +222,7 @@ public final class SHGuide extends JavaPlugin {
             newsErrors.add(e.getMessage());
         }
         for (Nouveautes.Entree n : news.all()) {
-            if (!Icons.exists(n.icon())) {
+            if (!Icones.existe(n.icon())) {
                 newsErrors.add(n.id() + ".icone : « " + n.icon() + " » inconnue");
             }
         }
@@ -239,17 +239,17 @@ public final class SHGuide extends JavaPlugin {
     /** Un objet ou un son que le jeu ne connaît pas (faute de frappe, nom changé par une mise à jour) est dit dans la console. */
     private void checkNames(Settings s, MenusConfig menus) {
         java.util.logging.Logger log = getLogger();
-        s.tasks().forEach(t -> Icons.check(t.icon(), log, "config.yml : programme.taches." + t.id() + ".icone"));
-        s.rotating().forEach(t -> Icons.check(t.icon(), log, "config.yml : programme.tournantes." + t.id() + ".icone"));
-        s.objectives().forEach(o -> Icons.check(o.icon(), log, "config.yml : objectifs." + o.id() + ".icone"));
+        s.tasks().forEach(t -> Icones.verifier(t.icon(), log, "config.yml : programme.taches." + t.id() + ".icone"));
+        s.rotating().forEach(t -> Icones.verifier(t.icon(), log, "config.yml : programme.tournantes." + t.id() + ".icone"));
+        s.objectives().forEach(o -> Icones.verifier(o.icon(), log, "config.yml : objectifs." + o.id() + ".icone"));
         s.sounds().forEach((key, son) -> {
             if (!son.silent()) {
                 NomsJeu.son(son.name(), log, "config.yml : sons." + key);
             }
         });
         AccueilConfig a = s.accueil();
-        a.tutorial().steps().forEach(st -> Icons.check(st.icon(), log, "config.yml : accueil.tutoriel.etapes." + st.id() + ".icone"));
-        Icons.check(a.arrow().item(), log, "config.yml : accueil.fleche.objet");
+        a.tutorial().steps().forEach(st -> Icones.verifier(st.icon(), log, "config.yml : accueil.tutoriel.etapes." + st.id() + ".icone"));
+        Icones.verifier(a.arrow().item(), log, "config.yml : accueil.fleche.objet");
         if (a.arrival() != null) {
             NomsJeu.son(a.arrival().sound(), log, "config.yml : accueil.arrivee.son");
         }

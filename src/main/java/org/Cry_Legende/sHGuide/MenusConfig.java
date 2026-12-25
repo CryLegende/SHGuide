@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHGuide;
 
+import org.Cry_Legende.socle.Icones;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.text.Normalizer;
@@ -120,10 +121,10 @@ record MenusConfig(Style style, Texte.Bar bar, Texte.Phrase sentence, Map<String
 
     /** Les objets que le jeu ne connaît pas sont dits dans la console : du papier les remplace dans le menu. */
     void checkNames(Logger log) {
-        Icons.check(style.ring(), log, "menus.yml : cadre.contour");
-        Icons.check(style.accent(), log, "menus.yml : cadre.accent");
-        style.rules().forEach(r -> Icons.check(r.icon(), log, "menus.yml : cadre.accents"));
-        eachItem((path, m) -> Icons.check(m.icon(), log, "menus.yml : " + path + ".icone"));
+        Icones.verifier(style.ring(), log, "menus.yml : cadre.contour");
+        Icones.verifier(style.accent(), log, "menus.yml : cadre.accent");
+        style.rules().forEach(r -> Icones.verifier(r.icon(), log, "menus.yml : cadre.accents"));
+        eachItem((path, m) -> Icones.verifier(m.icon(), log, "menus.yml : " + path + ".icone"));
     }
 
     /** Un « [menu] x » doit mener à un écran qui existe. */
