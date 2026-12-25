@@ -17,7 +17,7 @@
 #   case ou cases    où il se trouve (0 = en haut à gauche). Plusieurs boutons peuvent viser la même case : le premier dont
 #                    les conditions sont vraies est montré.
 #   si               conditions, toutes vraies (« A == B », opérateurs == != >= <= > < et ~ pour une expression régulière)
-#   icone            matériau (CHEST), tête HeadDatabase (hdb-<numéro>), tête texturée (basehead-<base64>), ou jeton
+#   icone            matériau (CHEST), tête de SHSkins (basehead-%shskins_tete_<nom>%), ou jeton
 #   nom, lore        textes
 #   quantite         nombre affiché sur l'objet
 #   brille, brille-si

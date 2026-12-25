@@ -11,7 +11,7 @@
 #     titre: "Une ligne courte"
 #     texte: "Une phrase simple."      facultatif ; sans couleur ni retour à la ligne, le style est dans menus.yml (phrase)
 #     commande: "/commande"            facultatif ; affichée, et lancée au clic
-#     icone: CHEST                     facultatif, papier sinon ; objet du jeu, tête hdb-<id> ou basehead-<base64>
+#     icone: CHEST                     facultatif, papier sinon ; objet du jeu, ou tête basehead-%shskins_tete_<nom>%
 #     clic: "spawn"                    facultatif ; si le clic ne doit pas lancer la commande (actions de menus.yml)
 #
 # L'ordre se fait tout seul, les plus récentes d'abord. Le même jour, la plus bas dans le fichier passe en premier : une
