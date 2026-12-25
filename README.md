@@ -69,6 +69,8 @@ La flèche sert aussi en dehors de l'accueil, à tous les joueurs, vers le lieu 
 
 Le plugin ne connaît aucun autre plugin : tout passe par des placeholders PlaceholderAPI et des commandes écrits dans `config.yml`. Les joueurs sont vérifiés un par un, chacun une fois par `verification-secondes`, et les placeholders du guide lisent seulement le dernier calcul. Une tâche faite n'est plus relue jusqu'à minuit, et les placeholders coûteux (`placeholders-lents`) sont lus moins souvent. Les quatre totaux de l'expansion `statistic` (`%statistic_mine_block%`, `%statistic_use_item%`, `%statistic_break_item%`, `%statistic_craft_item%`) sont additionnés par le guide lui-même : même total, lu beaucoup plus vite, et sans que l'expansion soit installée. Un total sert encore pendant `placeholders-lents.totaux-secondes` secondes (5 par défaut) pour le même joueur, et il est oublié à son départ.
 
+Une tâche faite, le bouton des tâches quand il n'en reste plus et le dernier palier atteint se voilent de blanc et gardent leur icône, comme une perle de l'End qui se recharge. Réglage par objet dans `menus.yml` : `voile`, `voile-si`, et `sans-voile` pour l'objet que voit un jeu qui ne dessine pas le voile (Java avant la 1.21.2, Bedrock).
+
 ## Placeholders
 
 | Placeholder | Valeur |

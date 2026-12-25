@@ -41,8 +41,13 @@ record MenusConfig(Style style, Texte.Bar bar, Texte.Phrase sentence, Map<String
     record Phrase(List<String> conditions, String text) {
     }
 
-    /** Un objet à dessiner, textes pas encore remplacés. */
-    record Modele(String icon, String name, List<String> lore, String amount, boolean glint, List<String> glintIf, List<String> click) {
+    /**
+     * Un objet à dessiner, textes pas encore remplacés.
+     *
+     * @param unveiled icône d'un objet voilé pour un joueur dont le jeu ne dessine pas le voile, vide = la même
+     */
+    record Modele(String icon, String name, List<String> lore, String amount, boolean glint, List<String> glintIf, boolean veil,
+                  List<String> veilIf, String unveiled, List<String> click) {
     }
 
     record Bouton(String id, List<Integer> slots, List<String> conditions, Modele item) {
@@ -217,7 +222,8 @@ record MenusConfig(Style style, Texte.Bar bar, Texte.Phrase sentence, Map<String
         List<String> click = s.isList("clic") ? s.getStringList("clic")
                 : s.getString("clic", "").isBlank() ? List.of() : List.of(s.getString("clic"));
         return new Modele(s.getString("icone", "PAPER"), s.getString("nom", " "), List.copyOf(s.getStringList("lore")),
-                s.getString("quantite", ""), s.getBoolean("brille", false), conditions(s, "brille-si", path), List.copyOf(click));
+                s.getString("quantite", ""), s.getBoolean("brille", false), conditions(s, "brille-si", path),
+                s.getBoolean("voile", false), conditions(s, "voile-si", path), s.getString("sans-voile", ""), List.copyOf(click));
     }
 
     private static List<String> conditions(ConfigurationSection s, String key, String path) {

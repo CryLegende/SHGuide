@@ -21,6 +21,9 @@
 #   nom, lore        textes
 #   quantite         nombre affiché sur l'objet
 #   brille, brille-si
+#   voile, voile-si  l'icône se voile de blanc, comme une perle de l'End qui se recharge : rien de plus à y faire pour
+#                    l'instant (tâche faite, cadeau pris). sans-voile : l'icône montrée à la place aux joueurs dont le jeu
+#                    ne dessine pas ce voile (Bedrock, avant la 1.21.2)
 #   clic             actions, dans l'ordre :
 #     [menu] <écran>        ouvre un écran
 #     [recuperer] <cadeau>  tout, jour, palier, palier:7, bienvenue ou demain
@@ -215,7 +218,7 @@ menus:
         icone: CLOCK
         nom: "&bVos tâches du jour"
         quantite: "{taches_reste}"
-        brille-si:
+        voile-si:
           - "{taches_reste} == 0"
         lore:
           - ""
@@ -423,7 +426,9 @@ menus:
         case: 31
         si:
           - "{jour_etat} == pris"
-        icone: LIGHT_GRAY_BUNDLE
+        icone: BUNDLE
+        voile: true
+        sans-voile: LIGHT_GRAY_BUNDLE
         nom: "&7Cadeau du jour récupéré"
         lore:
           - ""
@@ -467,7 +472,8 @@ menus:
         faite:
           icone: "{icone}"
           nom: "&a✔ {texte}"
-          brille: true
+          voile: true
+          sans-voile: LIME_DYE
           lore:
             - "&8Tâche {numero}/{total}"
             - ""
@@ -574,7 +580,9 @@ menus:
         case: 11
         si:
           - "{bienvenue_etat} == pris"
-        icone: LIGHT_GRAY_BUNDLE
+        icone: BUNDLE
+        voile: true
+        sans-voile: LIGHT_GRAY_BUNDLE
         nom: "&7Cadeau de bienvenue récupéré"
       demain-pret:
         case: 15
@@ -619,7 +627,9 @@ menus:
         case: 13
         si:
           - "{jour_etat} == pris"
-        icone: LIGHT_GRAY_BUNDLE
+        icone: BUNDLE
+        voile: true
+        sans-voile: LIGHT_GRAY_BUNDLE
         nom: "&7Cadeau du jour récupéré"
         lore:
           - ""
@@ -729,7 +739,8 @@ menus:
         palier-fait:
           icone: TRIPWIRE_HOOK
           nom: "&a✔ Jour {jour_piste}"
-          brille: true
+          voile: true
+          sans-voile: LIME_DYE
           lore:
             - ""
             - " &a• &f{gain}"
@@ -751,7 +762,9 @@ menus:
           clic:
             - "[recuperer] palier:{jour_palier}"
         atteint:
-          icone: LIME_DYE
+          icone: TRIPWIRE_HOOK
+          voile: true
+          sans-voile: LIME_DYE
           nom: "&a✔ Palier de {jour_palier} jours"
           lore:
             - ""
@@ -948,7 +961,9 @@ menus:
           - " &6• &f{tuto_cadeau}"
       fin-pris:
         case: 31
-        icone: LIGHT_GRAY_BUNDLE
+        icone: BUNDLE
+        voile: true
+        sans-voile: LIGHT_GRAY_BUNDLE
         nom: "&7Cadeau de fin récupéré"
       fleche:
         case: 44
@@ -987,7 +1002,9 @@ menus:
           - 23
           - 24
         faite:
-          icone: LIME_DYE
+          icone: "{icone}"
+          voile: true
+          sans-voile: LIME_DYE
           nom: "&a✔ {texte}"
           lore:
             - "&8Étape {numero}/{total}"

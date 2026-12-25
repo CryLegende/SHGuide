@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHGuide;
 
 import org.Cry_Legende.socle.Icones;
+import org.Cry_Legende.socle.Voile;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -83,6 +84,7 @@ final class GuideMenu {
         if (open == null) {
             holder.inv = Bukkit.createInventory(holder, screen.size(), Messages.item(Texte.line(screen.title(), d.ctx)));
             holder.inv.setContents(items);
+            Voile.montrer(p);
             p.openInventory(holder.inv);
         } else {
             holder.inv.setContents(items);
@@ -207,7 +209,9 @@ final class GuideMenu {
             if (slot < 0 || slot >= items.length) {
                 return;
             }
-            ItemStack it = Icones.objet(Texte.line(m.icon(), c), Material.PAPER);
+            boolean veiled = m.veil() || !m.veilIf().isEmpty() && Texte.all(m.veilIf(), c);
+            boolean unseen = veiled && !m.unveiled().isEmpty() && !Voile.visible(p);
+            ItemStack it = Icones.objet(Texte.line(unseen ? m.unveiled() : m.icon(), c), Material.PAPER);
             ItemMeta meta = it.getItemMeta();
             meta.displayName(Messages.item(Texte.line(m.name(), c)));
             List<String> lore = Texte.lines(m.lore(), c);
@@ -226,7 +230,7 @@ final class GuideMenu {
             }
             it.setItemMeta(meta);
             it.setAmount(amount);
-            items[slot] = it;
+            items[slot] = veiled ? Voile.poser(p, it, null) : it;
             List<String> lines = new ArrayList<>();
             for (String line : m.click()) {
                 String l = Texte.line(line, c).trim();
